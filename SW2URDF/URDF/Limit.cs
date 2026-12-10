@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.Serialization;
 using System.Windows.Forms;
 
@@ -18,6 +19,11 @@ namespace SW2URDF.URDF
 
         [DataMember]
         private readonly URDFAttribute VelocityAttribute;
+
+        internal double? LowerValue => LowerAttribute.Value as double?;
+        internal double? UpperValue => UpperAttribute.Value as double?;
+        internal double? EffortValue => EffortAttribute.Value as double?;
+        internal double? VelocityValue => VelocityAttribute.Value as double?;
 
         public double Lower
         {
@@ -68,19 +74,24 @@ namespace SW2URDF.URDF
         public void SetValues(TextBox boxLower, TextBox boxUpper,
             TextBox boxEffort, TextBox boxVelocity)
         {
-            if (string.IsNullOrWhiteSpace(boxLower.Text) &&
-                string.IsNullOrWhiteSpace(boxUpper.Text) &&
-                string.IsNullOrWhiteSpace(boxEffort.Text) &&
-                string.IsNullOrWhiteSpace(boxVelocity.Text) &&
-                !IsRequired())
-            {
-                // If all text boxes are empty and this element isn't required, then leave blank
-                return;
-            }
-            LowerAttribute.SetDoubleValueFromString(boxLower.Text);
-            UpperAttribute.SetDoubleValueFromString(boxUpper.Text);
-            EffortAttribute.SetDoubleValueFromString(boxEffort.Text);
-            VelocityAttribute.SetDoubleValueFromString(boxVelocity.Text);
+            LowerAttribute.Value = ParseInput(boxLower.Text);
+            UpperAttribute.Value = ParseInput(boxUpper.Text);
+            EffortAttribute.Value = ParseInput(boxEffort.Text);
+            VelocityAttribute.Value = ParseInput(boxVelocity.Text);
+        }
+
+        private static double? ParseInput(string text)
+        {
+            double value;
+            return double.TryParse(text, URDFAttribute.URDFNumberStyle, URDFAttribute.URDFNumberFormat, out value)
+                ? (double?)value
+                : null;
+        }
+
+        internal void ApplyMissingMotorDefaults()
+        {
+            if (!EffortAttribute.IsSet()) Effort = 1.0;
+            if (!VelocityAttribute.IsSet()) Velocity = 1.0;
         }
 
         public void ClearPositionBounds()
@@ -92,6 +103,36 @@ namespace SW2URDF.URDF
         public bool HasPositionBounds()
         {
             return LowerAttribute.Value != null || UpperAttribute.Value != null;
+        }
+
+        public List<string> GetMissingRequiredFieldNames(
+            bool requirePositionBounds,
+            bool requireEffortAndVelocity)
+        {
+            List<string> missing = new List<string>();
+            if (requirePositionBounds)
+            {
+                if (LowerAttribute.Value == null)
+                {
+                    missing.Add("lower");
+                }
+                if (UpperAttribute.Value == null)
+                {
+                    missing.Add("upper");
+                }
+            }
+            if (requireEffortAndVelocity)
+            {
+                if (EffortAttribute.Value == null)
+                {
+                    missing.Add("effort");
+                }
+                if (VelocityAttribute.Value == null)
+                {
+                    missing.Add("velocity");
+                }
+            }
+            return missing;
         }
 
         public override void SetRequired(bool required)

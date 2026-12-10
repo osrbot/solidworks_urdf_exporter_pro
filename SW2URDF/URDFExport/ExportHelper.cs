@@ -223,6 +223,15 @@ namespace SW2URDF.URDFExport
             V2ExportResult v2Result = null;
             try
             {
+                string finalJointError = ValidateJointsForFinalExport(
+                    URDFRobot == null ? null : URDFRobot.BaseLink);
+                if (!string.IsNullOrWhiteSpace(finalJointError))
+                {
+                    ExportErrorWhy = finalJointError;
+                    logger.Warn("Final export validation blocked export: " + ExportErrorWhy);
+                    return false;
+                }
+
                 int progressBarBound = GetMeshExportLinks(URDFRobot.BaseLink).Count;
                 iSwApp.GetUserProgressBar(out progressBar);
                 progressStarted = true;
