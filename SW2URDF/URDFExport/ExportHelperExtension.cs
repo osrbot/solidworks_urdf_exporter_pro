@@ -172,7 +172,7 @@ namespace SW2URDF.URDFExport
                     return false;
                 }
 
-                string computationError = FindJointComputationError(baseNode);
+                string computationError = FindJointBuildComputationError(baseNode);
                 if (!string.IsNullOrWhiteSpace(computationError))
                 {
                     ExportErrorWhy = computationError;
@@ -180,13 +180,15 @@ namespace SW2URDF.URDFExport
                     return false;
                 }
 
-                string jointDataError = FindJointDataError(baseNode);
+                string jointDataError = FindJointBuildDataError(baseNode);
                 if (!string.IsNullOrWhiteSpace(jointDataError))
                 {
                     ExportErrorWhy = jointDataError;
                     logger.Warn(ExportErrorWhy);
                     return false;
                 }
+
+                LogPendingEditableJointLimitFields(baseNode);
 
                 return true;
             }
@@ -213,22 +215,34 @@ namespace SW2URDF.URDFExport
                 string jointType = node.Link.Joint.Type;
                 if (string.IsNullOrWhiteSpace(jointType))
                 {
-                    return "Joint '" + node.Link.Joint.Name +
-                        "' has no selected type. Select an explicit URDF joint type before exporting.";
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' has no selected type. Select an explicit URDF joint type before exporting.",
+                            "关节 '{0}' 未选择类型。请在导出前明确选择 URDF 关节类型。"),
+                        node.Link.Joint.Name);
                 }
                 if (Joint.IsAutomaticType(jointType))
                 {
                     if (!allowAutomaticType)
                     {
-                        return "Joint '" + node.Link.Joint.Name +
-                            "' still uses automatic type detection. Enable joint kinematics " +
-                            "computation before exporting.";
+                        return string.Format(
+                            CultureInfo.InvariantCulture,
+                            ChineseUiText.Translate(
+                                "Joint '{0}' still uses automatic type detection. Enable joint kinematics computation before exporting.",
+                                "关节 '{0}' 仍处于自动检测类型状态。请在导出前启用关节运动学计算或手动指定类型。"),
+                            node.Link.Joint.Name);
                     }
                 }
                 else if (!Joint.AvailableTypes.Contains(jointType))
                 {
-                    return "Joint '" + node.Link.Joint.Name + "' has unsupported type '" +
-                        jointType + "'.";
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' has unsupported type '{1}'.",
+                            "关节 '{0}' 使用了不支持的类型 '{1}'。"),
+                        node.Link.Joint.Name,
+                        jointType);
                 }
             }
 
@@ -243,26 +257,99 @@ namespace SW2URDF.URDFExport
             return string.Empty;
         }
 
+        internal static string FormatJointFieldDisplayName(string fieldName)
+        {
+            switch (fieldName)
+            {
+                case "lower":
+                    return ChineseUiText.Translate("lower", "lower（下限）");
+                case "upper":
+                    return ChineseUiText.Translate("upper", "upper（上限）");
+                case "effort":
+                    return ChineseUiText.Translate("effort", "effort（最大力/力矩）");
+                case "velocity":
+                    return ChineseUiText.Translate("velocity", "velocity（最大速度）");
+                case "axis":
+                    return ChineseUiText.Translate("axis", "axis（关节轴向）");
+                case "name":
+                    return ChineseUiText.Translate("name", "name（关节名称）");
+                case "type":
+                    return ChineseUiText.Translate("type", "type（关节类型）");
+                case "parent":
+                    return ChineseUiText.Translate("parent", "parent（父连杆）");
+                case "child":
+                    return ChineseUiText.Translate("child", "child（子连杆）");
+                default:
+                    return fieldName;
+            }
+        }
+
+        internal static string FormatMissingJointFieldsMessage(
+            Joint joint,
+            IList<string> missingFields)
+        {
+            string jointName = joint == null || string.IsNullOrWhiteSpace(joint.Name)
+                ? "<unnamed>"
+                : joint.Name;
+            string separator = ChineseUiText.Translate(", ", "、");
+            string formattedFields = string.Join(
+                separator,
+                missingFields.Select(FormatJointFieldDisplayName));
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                ChineseUiText.Translate(
+                    "Joint '{0}' is missing required URDF field(s): {1}.",
+                    "关节 '{0}' 缺少必填 URDF 字段：{1}。"),
+                jointName,
+                formattedFields);
+        }
+
+        private static string FindJointBuildDataError(LinkNode node)
+        {
+            return FindJointDataErrorCore(node, false);
+        }
+
         private static string FindJointDataError(LinkNode node)
+        {
+            return FindJointDataErrorCore(node, true);
+        }
+
+        private static string FindJointDataErrorCore(
+            LinkNode node,
+            bool includeEditableLimitFields)
         {
             if (!node.IsBaseNode)
             {
                 Joint joint = node.Link.Joint;
                 if (Joint.RequiresAxis(joint.Type) && !joint.Axis.HasValidDirection())
                 {
-                    return "Joint '" + joint.Name +
-                        "' requires a finite, nonzero axis direction.";
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' requires a finite, nonzero axis direction.",
+                            "关节 '{0}' 需要有限且非零的轴向向量（axis）。"),
+                        joint.Name);
                 }
-                if (!joint.AreRequiredFieldsSatisfied())
+                List<string> missingFields =
+                    joint.GetMissingRequiredFieldNames(includeEditableLimitFields);
+                if (missingFields.Count > 0)
                 {
-                    return "Joint '" + joint.Name +
-                        "' is missing one or more required URDF values.";
+                    return FormatMissingJointFieldsMessage(joint, missingFields);
+                }
+                if (includeEditableLimitFields && !joint.AreRequiredFieldsSatisfied())
+                {
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' is missing one or more required URDF values.",
+                            "关节 '{0}' 缺少一项或多项必填 URDF 参数。"),
+                        joint.Name);
                 }
             }
 
             foreach (LinkNode child in node.Nodes)
             {
-                string error = FindJointDataError(child);
+                string error = FindJointDataErrorCore(child, includeEditableLimitFields);
                 if (!string.IsNullOrWhiteSpace(error))
                 {
                     return error;
@@ -271,26 +358,117 @@ namespace SW2URDF.URDFExport
             return string.Empty;
         }
 
+        private static string FindJointBuildComputationError(LinkNode node)
+        {
+            return FindJointComputationErrorCore(node, false);
+        }
+
         private static string FindJointComputationError(LinkNode node)
+        {
+            return FindJointComputationErrorCore(node, true);
+        }
+
+        private static string FindJointComputationErrorCore(
+            LinkNode node,
+            bool requireComputedLimits)
         {
             if (!node.IsBaseNode)
             {
                 if (node.Link.JointKinematicsDirty)
                 {
-                    return "Joint '" + node.Link.Joint.Name +
-                        "' kinematics could not be recomputed. Check its components and reference geometry.";
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' kinematics could not be recomputed. Check its components and reference geometry.",
+                            "无法重新计算关节 '{0}' 的运动学参数。请检查关联零部件与参考几何体。"),
+                        node.Link.Joint.Name);
                 }
-                if (node.Link.JointLimitsDirty)
+                if (requireComputedLimits && node.Link.JointLimitsDirty)
                 {
-                    return "Joint '" + node.Link.Joint.Name +
-                        "' limits could not be recomputed. Add a compatible SolidWorks limit mate " +
-                        "or enter valid limits manually before exporting.";
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' limits could not be recomputed. Add a compatible SolidWorks limit mate or enter valid limits manually before exporting.",
+                            "无法从 SolidWorks 限位配合计算关节 '{0}' 的限位。请添加兼容的限位配合，或在导出编辑页面手动填写有效限位。"),
+                        node.Link.Joint.Name);
                 }
             }
 
             foreach (LinkNode child in node.Nodes)
             {
-                string error = FindJointComputationError(child);
+                string error = FindJointComputationErrorCore(child, requireComputedLimits);
+                if (!string.IsNullOrWhiteSpace(error))
+                {
+                    return error;
+                }
+            }
+            return string.Empty;
+        }
+
+        private static void LogPendingEditableJointLimitFields(LinkNode node)
+        {
+            if (node == null)
+            {
+                return;
+            }
+            if (!node.IsBaseNode && node.Link != null && node.Link.Joint != null)
+            {
+                List<string> missingFields =
+                    node.Link.Joint.GetMissingRequiredFieldNames(true);
+                if (missingFields.Count > 0 || node.Link.JointLimitsDirty)
+                {
+                    logger.Info(string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Joint '{0}' will proceed to the export editor with pending editable limit fields: {1} (JointLimitsDirty={2}).",
+                        node.Link.Joint.Name,
+                        missingFields.Count > 0 ? string.Join(", ", missingFields) : "none",
+                        node.Link.JointLimitsDirty));
+                }
+            }
+            foreach (LinkNode child in node.Nodes)
+            {
+                LogPendingEditableJointLimitFields(child);
+            }
+        }
+
+        internal static string ValidateJointsForFinalExport(Link link)
+        {
+            if (link == null)
+            {
+                return string.Empty;
+            }
+
+            if (link.Parent != null && link.Joint != null)
+            {
+                Joint joint = link.Joint;
+                if (Joint.RequiresAxis(joint.Type) && !joint.Axis.HasValidDirection())
+                {
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' requires a finite, nonzero axis direction.",
+                            "关节 '{0}' 需要有限且非零的轴向向量（axis）。"),
+                        joint.Name);
+                }
+                List<string> missingFields = joint.GetMissingRequiredFieldNames(true);
+                if (missingFields.Count > 0)
+                {
+                    return FormatMissingJointFieldsMessage(joint, missingFields);
+                }
+                if (!joint.AreRequiredFieldsSatisfied())
+                {
+                    return string.Format(
+                        CultureInfo.InvariantCulture,
+                        ChineseUiText.Translate(
+                            "Joint '{0}' is missing one or more required URDF values.",
+                            "关节 '{0}' 缺少一项或多项必填 URDF 参数。"),
+                        joint.Name);
+                }
+            }
+
+            foreach (Link child in link.Children)
+            {
+                string error = ValidateJointsForFinalExport(child);
                 if (!string.IsNullOrWhiteSpace(error))
                 {
                     return error;

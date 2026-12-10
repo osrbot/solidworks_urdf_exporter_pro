@@ -395,6 +395,7 @@
     <Compile Include="Test\TestExportSafetyReview.cs" />
     <Compile Include="Test\TestCanvasReviewRegressions.cs" />
     <Compile Include="Test\TestMimicCaptureRegressions.cs" />
+    <Compile Include="Test\TestJointValidationStaging.cs" />
     <Compile Include="Test\TestPreviewBatchCleanup.cs" />
     <Compile Include="Test\TestPropertyManagerInertiaFrames.cs" />
     <Compile Include="Test\TestLinkTreeTransactions.cs" />

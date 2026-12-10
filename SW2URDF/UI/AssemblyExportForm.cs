@@ -543,8 +543,8 @@ namespace SW2URDF.UI
             UpdateRosPackageNameHint();
             Exporter.UpdateReferenceGeometries();
             FillJointTree();
-            ApplyMissingRequiredJointLimitDefaultsToTree();
             SelectFirstJointNodeForEditing();
+            ValidateJointLimitInputs();
             PrimeModernTabLayoutCaches();
         }
 
@@ -578,8 +578,9 @@ namespace SW2URDF.UI
             string errors = CheckJointsForErrors();
             if (!string.IsNullOrWhiteSpace(errors))
             {
-                string message = "The following joints contain invalid or missing fields, please " +
-                    "address them before continuing\r\n\r\n" + errors;
+                string message = ChineseUiText.Translate(
+                    "The following joints contain invalid or missing fields. Please address them before continuing:\r\n\r\n",
+                    "以下关节存在缺失或无效的参数，请补充修正后再继续：\r\n\r\n") + errors;
                 ExportDiagnosticsDialog.ShowFailure(
                     this,
                     ChineseUiText.Translate("URDF Joint errors", "URDF Joint 配置错误"),
@@ -760,18 +761,30 @@ namespace SW2URDF.UI
 
         private StringBuilder CheckJointsForErrors(LinkNode node, StringBuilder builder)
         {
-            if (!node.Link.Joint.AreRequiredFieldsSatisfied())
+            List<string> missingStructuralFields =
+                node.Link.Joint.GetMissingRequiredFieldNames(false);
+            if (missingStructuralFields.Count > 0)
             {
-                builder.Append(node.Link.Joint.Name).Append("\r\n");
+                builder.Append(
+                    ExportHelper.FormatMissingJointFieldsMessage(
+                        node.Link.Joint,
+                        missingStructuralFields))
+                    .Append("\r\n");
             }
             AppendJointLimitSemanticErrors(node.Link.Joint, builder);
             if (JointConfigurationPolicy.RequiresUserConfirmation(node.Link.Joint))
             {
                 builder.Append(node.Link.Joint.ConfigurationSource == "solidworks_mate_suggestion"
-                        ? "Unconfirmed Mate suggestion: "
-                        : "Unconfirmed Joint configuration: ")
+                        ? ChineseUiText.Translate(
+                            "Unconfirmed Mate suggestion: ",
+                            "未确认的配合推断建议：")
+                        : ChineseUiText.Translate(
+                            "Unconfirmed Joint configuration: ",
+                            "未确认的关节配置："))
                     .Append(node.Link.Joint.Name)
-                    .Append(" (open this Joint and explicitly select its URDF type)\r\n");
+                    .Append(ChineseUiText.Translate(
+                        " (open this Joint and explicitly select its URDF type)\r\n",
+                        "（请打开此关节并明确选择其 URDF 类型）\r\n"));
             }
 
             foreach (LinkNode child in node.Nodes)
@@ -849,23 +862,42 @@ namespace SW2URDF.UI
             bool hasVelocity = TryReadFiniteJointValue(() => joint.Limit.Velocity, out velocity);
             if (IsMovingOneAxisJoint(jointType))
             {
-                if (!hasEffort || effort <= 0.0)
+                if (!hasEffort)
+                {
+                    AppendJointFieldError(
+                        builder,
+                        joint,
+                        ChineseUiText.Translate(
+                            "missing required field 'effort' (must be a finite value greater than 0)",
+                            "缺少必填字段 effort（最大力/力矩，必须为大于 0 的有限数值）"));
+                }
+                else if (effort <= 0.0)
                 {
                     AppendJointFieldError(
                         builder,
                         joint,
                         ChineseUiText.Translate(
                             "effort must be a finite value greater than 0",
-                            "effort 必须是大于 0 的有限数值"));
+                            "effort（最大力/力矩）必须是大于 0 的有限数值"));
                 }
-                if (!hasVelocity || velocity <= 0.0)
+
+                if (!hasVelocity)
+                {
+                    AppendJointFieldError(
+                        builder,
+                        joint,
+                        ChineseUiText.Translate(
+                            "missing required field 'velocity' (must be a finite value greater than 0)",
+                            "缺少必填字段 velocity（最大速度，必须为大于 0 的有限数值）"));
+                }
+                else if (velocity <= 0.0)
                 {
                     AppendJointFieldError(
                         builder,
                         joint,
                         ChineseUiText.Translate(
                             "velocity must be a finite value greater than 0",
-                            "velocity 必须是大于 0 的有限数值"));
+                            "velocity（最大速度）必须是大于 0 的有限数值"));
                 }
             }
 
@@ -873,15 +905,36 @@ namespace SW2URDF.UI
             double upper;
             bool hasLower = TryReadFiniteJointValue(() => joint.Limit.Lower, out lower);
             bool hasUpper = TryReadFiniteJointValue(() => joint.Limit.Upper, out upper);
-            if (IsBoundedOneAxisJoint(jointType) &&
-                (!hasLower || !hasUpper || lower >= upper))
+            if (IsBoundedOneAxisJoint(jointType))
             {
-                AppendJointFieldError(
-                    builder,
-                    joint,
-                    ChineseUiText.Translate(
-                        "bounded lower/upper limits must be finite and lower must be smaller than upper",
-                        "有限位 Joint 的 lower/upper 必须为有限数值，且 lower 必须小于 upper"));
+                if (!hasLower || !hasUpper)
+                {
+                    List<string> missingBounds = new List<string>();
+                    if (!hasLower) missingBounds.Add("lower");
+                    if (!hasUpper) missingBounds.Add("upper");
+                    string separator = ChineseUiText.Translate(", ", "、");
+                    string formattedBounds = string.Join(
+                        separator,
+                        missingBounds.Select(ExportHelper.FormatJointFieldDisplayName));
+                    AppendJointFieldError(
+                        builder,
+                        joint,
+                        string.Format(
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            ChineseUiText.Translate(
+                                "missing required limit field(s): {0}",
+                                "缺少必填限位字段：{0}"),
+                            formattedBounds));
+                }
+                else if (lower >= upper)
+                {
+                    AppendJointFieldError(
+                        builder,
+                        joint,
+                        ChineseUiText.Translate(
+                            "bounded lower/upper limits must be finite and lower must be smaller than upper",
+                            "有限位 Joint 的 lower/upper 必须为有限数值，且 lower 必须小于 upper"));
+                }
             }
 
             double softLower;
@@ -965,7 +1018,9 @@ namespace SW2URDF.UI
 
             foreach (string duplicate in duplicates.OrderBy(n => n, StringComparer.Ordinal))
             {
-                builder.Append("Duplicate joint name: ").Append(duplicate).Append("\r\n");
+                builder.Append(ChineseUiText.Translate("Duplicate joint name: ", "重复的关节名称："))
+                    .Append(duplicate)
+                    .Append("\r\n");
             }
         }
 
@@ -1149,8 +1204,9 @@ namespace SW2URDF.UI
             {
                 logger.Info("Joint errors encountered:\n " + jointErrors);
 
-                string message = "The following joints contain invalid or duplicate " +
-                    "properties. Please address before continuing\r\n\r\n" + jointErrors;
+                string message = ChineseUiText.Translate(
+                    "The following joints contain invalid, missing, or duplicate properties. Please address them before continuing:\r\n\r\n",
+                    "以下关节存在缺失、无效或重复的参数，请修正后再继续导出：\r\n\r\n") + jointErrors;
                 ExportDiagnosticsDialog.ShowFailure(
                     this,
                     ChineseUiText.Translate("URDF Joint errors", "URDF Joint 配置错误"),

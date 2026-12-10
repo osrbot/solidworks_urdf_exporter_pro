@@ -606,6 +606,10 @@ namespace SW2URDF.UI
                                   textBoxLimitUpper,
                                   textBoxLimitEffort,
                                   textBoxLimitVelocity);
+            if (Joint.Limit.AreRequiredFieldsSatisfied())
+            {
+                link.JointLimitsDirty = false;
+            }
 
             if (String.IsNullOrWhiteSpace(textBoxCalibrationRising.Text) &&
                 String.IsNullOrWhiteSpace(textBoxCalibrationFalling.Text))

@@ -170,6 +170,40 @@ namespace SW2URDF.URDF
             return base.AreRequiredFieldsSatisfied();
         }
 
+        public List<string> GetMissingRequiredFieldNames(bool includeEditableLimitFields = true)
+        {
+            List<string> missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                missing.Add("name");
+            }
+            if (!AvailableTypes.Contains(Type))
+            {
+                missing.Add("type");
+            }
+            if (Parent == null || !Parent.AreRequiredFieldsSatisfied())
+            {
+                missing.Add("parent");
+            }
+            if (Child == null || !Child.AreRequiredFieldsSatisfied())
+            {
+                missing.Add("child");
+            }
+            if (RequiresAxis(Type) && (Axis == null || !Axis.HasValidDirection()))
+            {
+                missing.Add("axis");
+            }
+
+            if (includeEditableLimitFields &&
+                (Type == "prismatic" || Type == "revolute"))
+            {
+                Limit.SetRequired(true);
+                missing.AddRange(Limit.GetMissingRequiredFieldNames(true, true));
+            }
+
+            return missing;
+        }
+
         public override void AppendToCSVDictionary(List<string> context, OrderedDictionary dictionary)
         {
             base.AppendToCSVDictionary(context, dictionary);

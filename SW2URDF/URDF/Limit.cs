@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.Serialization;
 using System.Windows.Forms;
 
@@ -92,6 +93,36 @@ namespace SW2URDF.URDF
         public bool HasPositionBounds()
         {
             return LowerAttribute.Value != null || UpperAttribute.Value != null;
+        }
+
+        public List<string> GetMissingRequiredFieldNames(
+            bool requirePositionBounds,
+            bool requireEffortAndVelocity)
+        {
+            List<string> missing = new List<string>();
+            if (requirePositionBounds)
+            {
+                if (LowerAttribute.Value == null)
+                {
+                    missing.Add("lower");
+                }
+                if (UpperAttribute.Value == null)
+                {
+                    missing.Add("upper");
+                }
+            }
+            if (requireEffortAndVelocity)
+            {
+                if (EffortAttribute.Value == null)
+                {
+                    missing.Add("effort");
+                }
+                if (VelocityAttribute.Value == null)
+                {
+                    missing.Add("velocity");
+                }
+            }
+            return missing;
         }
 
         public override void SetRequired(bool required)
