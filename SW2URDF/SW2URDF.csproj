@@ -393,6 +393,7 @@
     <Compile Include="Test\TestInertialEditingUi.cs" />
     <Compile Include="Test\TestSolidWorksEffectiveMass.cs" />
     <Compile Include="Test\TestExportSafetyReview.cs" />
+    <Compile Include="Test\TestLimitMateHandling.cs" />
     <Compile Include="Test\TestCanvasReviewRegressions.cs" />
     <Compile Include="Test\TestMimicCaptureRegressions.cs" />
     <Compile Include="Test\TestPreviewBatchCleanup.cs" />
