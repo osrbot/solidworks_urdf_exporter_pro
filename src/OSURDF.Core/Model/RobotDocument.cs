@@ -205,8 +205,15 @@ namespace OSURDF.Core.Model
 
     public sealed class MaterialDocument
     {
+        private string name;
+
         [JsonProperty("name", Order = 0)]
-        public string Name { get; set; }
+        public string Name
+        {
+            get => name;
+            // URDF omits the name of an anonymous inline material.
+            set => name = string.IsNullOrWhiteSpace(value) ? null : value;
+        }
 
         [JsonProperty("rgba", Order = 1)]
         public Vector4Document Rgba { get; set; }

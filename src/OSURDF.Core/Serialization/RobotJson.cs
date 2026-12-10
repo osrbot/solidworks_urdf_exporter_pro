@@ -75,6 +75,13 @@ namespace OSURDF.Core.Serialization
                 ValidateCurrentEnvelope(root);
             }
             root = RobotSchemaMigrator.Migrate(root);
+            // Historical files can spell an anonymous inline material name as an empty string.
+            // Normalize only that string alias. Explicit JSON nulls and non-string names remain invalid.
+            foreach (JToken name in root.SelectTokens("links[*].visuals[*].material.name").ToList())
+            {
+                if (name.Type == JTokenType.String && string.IsNullOrWhiteSpace((string)name))
+                    name.Parent.Remove();
+            }
             if (strictContract && sourceVersion != RobotSchema.CurrentVersion)
             {
                 ValidateCurrentEnvelope(root);
