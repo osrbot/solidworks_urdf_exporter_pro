@@ -2690,7 +2690,7 @@ namespace SW2URDF.URDFExport
             return referenceGeometryCatalog.Axes.ToList();
         }
 
-        private bool ComputeJointLimitsFromComponents(Link parent, Link child)
+        internal bool ComputeJointLimitsFromComponents(Link parent, Link child)
         {
             string jointType = JointConfigurationPolicy.Normalize(child.Joint.Type);
             if (jointType == "fixed" || jointType == "floating" || jointType == "planar")
@@ -2710,44 +2710,15 @@ namespace SW2URDF.URDFExport
                 return jointType == "continuous";
             }
 
-            List<LimitMateSuppressionState> limitMates =
-                SuppressLimitMates(child.SWMainComponent);
-            Exception operationFailure = null;
-            try
-            {
-                bool applied = AddLimits(
-                    child.Joint,
-                    limitMates.Select(state => state.Mate).ToList(),
-                    parent.SWMainComponent,
-                    child.SWMainComponent);
-                return applied || jointType == "continuous";
-            }
-            catch (Exception exception)
-            {
-                operationFailure = exception;
-                throw;
-            }
-            finally
-            {
-                Exception cleanupFailure = RestoreJointInferenceEnvironment(
-                    limitMates,
-                    null);
-                if (cleanupFailure != null)
-                {
-                    if (operationFailure != null)
-                    {
-                        logger.Error(
-                            "Restoring SolidWorks limit mates after limit computation also failed.",
-                            cleanupFailure);
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException(
-                            "SolidWorks limit mates could not be restored after limit computation.",
-                            cleanupFailure);
-                    }
-                }
-            }
+            // Reading SolidWorks limit mate bounds is read-only and must not select or
+            // suppress mate features (which mutates assembly state and can crash SW2024 UI).
+            List<Mate2> limitMates = GetActiveLimitMates(child.SWMainComponent);
+            bool applied = AddLimits(
+                child.Joint,
+                limitMates,
+                parent.SWMainComponent,
+                child.SWMainComponent);
+            return applied || jointType == "continuous";
         }
 
         // Adds position bounds from an eligible SolidWorks limit mate.
@@ -2764,14 +2735,14 @@ namespace SW2URDF.URDFExport
                 for (int i = 0; i < swMate.GetMateEntityCount(); i++)
                 {
                     MateEntity2 entity = swMate.MateEntity(i);
-                    
-                    // Check if entity.ReferenceComponent is null and skip if so
-                    if (entity.ReferenceComponent == null)
+
+                    // Check if entity or entity.ReferenceComponent is null and skip if so
+                    if (entity == null || entity.ReferenceComponent == null)
                     {
                         logger.Warn("Mate entity has no reference component");
                         continue;
                     }
-                    
+
                     entities.Add(entity.ReferenceComponent);
                     logger.Info("Adding component entity: " + entity.ReferenceComponent.Name2);
 
@@ -2843,7 +2814,7 @@ namespace SW2URDF.URDFExport
         }
 
         // Suppresses limit mates to make it easier to find the free degree of freedom in a joint
-        private sealed class LimitMateSuppressionState
+        internal sealed class LimitMateSuppressionState
         {
             public LimitMateSuppressionState(Mate2 mate, Feature feature)
             {
@@ -2855,7 +2826,88 @@ namespace SW2URDF.URDFExport
             public Feature Feature { get; private set; }
         }
 
-        private static List<LimitMateSuppressionState> SuppressLimitMates(
+        internal static List<Mate2> GetActiveLimitMates(IComponent2 component)
+        {
+            List<LimitMateSuppressionState> activeStates = FindActiveLimitMateStates(component);
+            return activeStates.Select(state => state.Mate).ToList();
+        }
+
+        private static List<LimitMateSuppressionState> FindActiveLimitMateStates(
+            IComponent2 component)
+        {
+            List<LimitMateSuppressionState> activeMates =
+                new List<LimitMateSuppressionState>();
+
+            if (component == null)
+            {
+                return activeMates;
+            }
+
+            string componentName = DescribeComponent(component);
+            object[] objs = component.GetMates() as object[];
+            if (objs == null)
+            {
+                logger.Info("Component " + componentName + " returned no mates.");
+                return activeMates;
+            }
+
+            logger.Info(string.Format(
+                CultureInfo.InvariantCulture,
+                "Inspecting {0} mate object(s) on component {1}.",
+                objs.Length,
+                componentName));
+
+            for (int index = 0; index < objs.Length; index++)
+            {
+                Mate2 swMate = objs[index] as Mate2;
+                if (swMate == null)
+                {
+                    continue;
+                }
+
+                double minVariation = swMate.MinimumVariation;
+                double maxVariation = swMate.MaximumVariation;
+                if (minVariation == maxVariation)
+                {
+                    continue;
+                }
+
+                Feature feature = swMate as Feature;
+                if (feature == null)
+                {
+                    logger.Warn(string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Skipping limit mate at index {0} on component {1} because it does not expose Feature.",
+                        index,
+                        componentName));
+                    continue;
+                }
+
+                string mateName = DescribeFeature(feature, index);
+                if (ReadSuppressionState(feature.IsSuppressed2(
+                    (int)swInConfigurationOpts_e.swThisConfiguration,
+                    null)))
+                {
+                    logger.Info(
+                        "Skipping already suppressed limit mate " + mateName +
+                        " on component " + componentName);
+                    continue;
+                }
+
+                logger.Info(string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Found active limit mate '{0}' on component {1} (min={2}, max={3}).",
+                    mateName,
+                    componentName,
+                    minVariation,
+                    maxVariation));
+                activeMates.Add(new LimitMateSuppressionState(swMate, feature));
+            }
+
+            return activeMates;
+        }
+
+        internal static List<LimitMateSuppressionState> SuppressLimitMates(
             IComponent2 component)
         {
             List<LimitMateSuppressionState> suppressedMates =
@@ -2866,36 +2918,22 @@ namespace SW2URDF.URDFExport
                 return suppressedMates;
             }
 
-            object[] objs = component.GetMates();
+            string componentName = DescribeComponent(component);
+            List<LimitMateSuppressionState> activeMates = FindActiveLimitMateStates(component);
             try
             {
-                if (objs == null)
+                for (int index = 0; index < activeMates.Count; index++)
                 {
-                    return suppressedMates;
-                }
-
-                foreach (object obj in objs)
-                {
-                    Mate2 swMate = obj as Mate2;
-                    if (swMate == null ||
-                        swMate.MinimumVariation == swMate.MaximumVariation)
-                    {
-                        continue;
-                    }
-
-                    Feature feature = (Feature)swMate;
-                    if (ReadSuppressionState(feature.IsSuppressed2(
-                        (int)swInConfigurationOpts_e.swThisConfiguration,
-                        null)))
-                    {
-                        continue;
-                    }
-
-                    LimitMateSuppressionState state =
-                        new LimitMateSuppressionState(swMate, feature);
-                    suppressedMates.Add(state);
-                    feature.Select(false);
-                    if (!feature.SetSuppression2(
+                    LimitMateSuppressionState state = activeMates[index];
+                    string mateName = DescribeFeature(state.Feature, index);
+                    // Do not call obsolete Feature.Select(false): SetSuppression2 operates
+                    // directly on the Feature COM object, and selecting mate features while
+                    // PropertyManagerPage/FeatureManager UI is active can cause a native
+                    // Access Violation in SolidWorks 2024.
+                    logger.Info(
+                        "Suppressing active limit mate '" + mateName +
+                        "' on component " + componentName);
+                    if (!state.Feature.SetSuppression2(
                         (int)swFeatureSuppressionAction_e.swSuppressFeature,
                         (int)swInConfigurationOpts_e.swThisConfiguration,
                         null))
@@ -2903,6 +2941,7 @@ namespace SW2URDF.URDFExport
                         throw new InvalidOperationException(
                             "SolidWorks refused to suppress an active limit mate.");
                     }
+                    suppressedMates.Add(state);
                 }
             }
             catch
@@ -2923,6 +2962,34 @@ namespace SW2URDF.URDFExport
             return suppressedMates;
         }
 
+        private static string DescribeComponent(IComponent2 component)
+        {
+            try
+            {
+                string name = component.Name2;
+                return string.IsNullOrWhiteSpace(name) ? "<unnamed-component>" : name;
+            }
+            catch
+            {
+                return "<component>";
+            }
+        }
+
+        private static string DescribeFeature(Feature feature, int index)
+        {
+            try
+            {
+                string name = feature.Name;
+                return string.IsNullOrWhiteSpace(name)
+                    ? "<mate#" + index.ToString(CultureInfo.InvariantCulture) + ">"
+                    : name;
+            }
+            catch
+            {
+                return "<mate#" + index.ToString(CultureInfo.InvariantCulture) + ">";
+            }
+        }
+
         internal static bool ReadSuppressionState(object value)
         {
             if (value is bool)
@@ -2941,14 +3008,17 @@ namespace SW2URDF.URDFExport
         }
 
         // Restores only mates that this operation changed from active to suppressed.
-        private static void RestoreLimitMates(
+        internal static void RestoreLimitMates(
             List<LimitMateSuppressionState> limitMates)
         {
             Exception firstFailure = null;
-            foreach (LimitMateSuppressionState state in limitMates)
+            for (int index = 0; index < limitMates.Count; index++)
             {
+                LimitMateSuppressionState state = limitMates[index];
+                string mateName = DescribeFeature(state.Feature, index);
                 try
                 {
+                    logger.Info("Restoring suppressed limit mate '" + mateName + "'");
                     if (!state.Feature.SetSuppression2(
                         (int)swFeatureSuppressionAction_e.swUnSuppressFeature,
                         (int)swInConfigurationOpts_e.swThisConfiguration,
