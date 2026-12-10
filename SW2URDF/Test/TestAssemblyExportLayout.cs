@@ -388,6 +388,51 @@ namespace SW2URDF.Test
             }
         }
 
+        [Fact]
+        public void FirstEditorLoadDefaultsAllMovingJointsAndClearedMotorLimitsStayEmpty()
+        {
+            using (AssemblyExportForm form = CreateForm())
+            {
+                var root = form.Exporter.URDFRobot.BaseLink;
+                root.Name = "base_link";
+                var shoulder = new SW2URDF.URDF.Link(root) { Name = "shoulder_link" };
+                var slider = new SW2URDF.URDF.Link(shoulder) { Name = "slider_link" };
+                root.Children.Add(shoulder);
+                shoulder.Children.Add(slider);
+                shoulder.Joint.Type = "continuous";
+                shoulder.Joint.Name = "shoulder_joint";
+                shoulder.Joint.Limit.Effort = 2.75;
+                slider.Joint.Type = "prismatic";
+                slider.Joint.Name = "slider_joint";
+                slider.Joint.Limit.Velocity = 0.35;
+                SetField(form, "BaseNode", new SW2URDF.URDF.LinkNode(root));
+                SetField(form, "ActiveSWModel", new Mock<ModelDoc2>().Object);
+                form.Exporter.ExportTargets = ExportTargetOptions.RecommendedDefaults("test_arm");
+
+                // Exercise the real Load handler before reading either joint in the editor.
+                Invoke(form, "AssemblyExportFormLoad", form, EventArgs.Empty);
+                Assert.Equal(2.75, shoulder.Joint.Limit.Effort);
+                Assert.Equal(1.0, shoulder.Joint.Limit.Velocity);
+                Assert.Equal(1.0, slider.Joint.Limit.Effort);
+                Assert.Equal(0.35, slider.Joint.Limit.Velocity);
+                Assert.False(slider.Joint.Limit.HasPositionBounds());
+
+                var effort = Field<TextBox>(form, "textBoxLimitEffort");
+                var velocity = Field<TextBox>(form, "textBoxLimitVelocity");
+                Assert.Equal(2.75, double.Parse(effort.Text, CultureInfo.InvariantCulture));
+                Assert.Equal(1.0, double.Parse(velocity.Text, CultureInfo.InvariantCulture));
+                effort.Clear();
+                velocity.Clear();
+                form.SaveJointDataFromPropertyBoxes(shoulder);
+                form.FillJointPropertyBoxes(slider);
+                form.FillJointPropertyBoxes(shoulder);
+                Assert.Equal(string.Empty, effort.Text);
+                Assert.Equal(string.Empty, velocity.Text);
+                Assert.Contains("effort", shoulder.Joint.GetMissingRequiredFieldNames());
+                Assert.Contains("velocity", shoulder.Joint.GetMissingRequiredFieldNames());
+            }
+        }
+
         private static AssemblyExportForm CreateForm()
         {
             var form = (AssemblyExportForm)Activator.CreateInstance(typeof(AssemblyExportForm), true);

@@ -156,6 +156,16 @@ namespace SW2URDF.URDF
                 jointType == "prismatic" || jointType == "planar";
         }
 
+        internal static bool RequiresMotorLimits(string type)
+        {
+            return RequiresPositionBounds(type) || type == "continuous";
+        }
+
+        internal static bool RequiresPositionBounds(string type)
+        {
+            return type == "prismatic" || type == "revolute";
+        }
+
         public override bool AreRequiredFieldsSatisfied()
         {
             if (!AvailableTypes.Contains(Type))
@@ -166,7 +176,7 @@ namespace SW2URDF.URDF
             {
                 return false;
             }
-            Limit.SetRequired((Type == "prismatic" || Type == "revolute"));
+            Limit.SetRequired(RequiresPositionBounds(Type));
             return base.AreRequiredFieldsSatisfied();
         }
 
@@ -194,11 +204,9 @@ namespace SW2URDF.URDF
                 missing.Add("axis");
             }
 
-            if (includeEditableLimitFields &&
-                (Type == "prismatic" || Type == "revolute"))
+            if (includeEditableLimitFields && RequiresMotorLimits(Type))
             {
-                Limit.SetRequired(true);
-                missing.AddRange(Limit.GetMissingRequiredFieldNames(true, true));
+                missing.AddRange(Limit.GetMissingRequiredFieldNames(RequiresPositionBounds(Type), true));
             }
 
             return missing;

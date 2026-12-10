@@ -4,6 +4,9 @@ All notable OSRBot-maintained changes to this fork are documented here.
 
 ## Unreleased
 
+- 关节缺少限位时仍可打开导出编辑器。首次打开时，缺失的最大出力（effort）和最大速度（velocity）预填为 `1`。手动清空后，字段在本次编辑中保持为空，导出前会提示补齐。
+- Joints with missing limits can now open in the export editor. On first load, missing effort and velocity default to `1`. If you clear a required field, it stays blank during editing and must be filled before export.
+
 ## 2026-09-11 / v20260911-beta1 (Prepared / 待发布)
 
 Beta installer publication is pending third-party source/runtime checks. The

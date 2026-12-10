@@ -62,6 +62,7 @@ namespace SW2URDF.UI
         private bool applyingLayoutFixes;
         private string displayedJointType;
         private bool jointUnitInputsResetForCurrentChange;
+        private bool jointLimitDefaultsInitialized;
         private readonly Dictionary<string, Size> buttonDesignSizes;
         private readonly IExportSessionDraftStore exportSessionDraftStore;
         private readonly TreeSelectionUpdateGuard treeSelectionUpdateGuard;
@@ -543,6 +544,7 @@ namespace SW2URDF.UI
             UpdateRosPackageNameHint();
             Exporter.UpdateReferenceGeometries();
             FillJointTree();
+            ApplyMissingRequiredJointLimitDefaultsToTree();
             SelectFirstJointNodeForEditing();
             ValidateJointLimitInputs();
             PrimeModernTabLayoutCaches();
@@ -761,17 +763,8 @@ namespace SW2URDF.UI
 
         private StringBuilder CheckJointsForErrors(LinkNode node, StringBuilder builder)
         {
-            List<string> missingStructuralFields =
-                node.Link.Joint.GetMissingRequiredFieldNames(false);
-            if (missingStructuralFields.Count > 0)
-            {
-                builder.Append(
-                    ExportHelper.FormatMissingJointFieldsMessage(
-                        node.Link.Joint,
-                        missingStructuralFields))
-                    .Append("\r\n");
-            }
-            AppendJointLimitSemanticErrors(node.Link.Joint, builder);
+            string fields = ExportHelper.ValidateJointFields(node.Link.Joint, true);
+            if (fields.Length > 0) builder.AppendLine(fields);
             if (JointConfigurationPolicy.RequiresUserConfirmation(node.Link.Joint))
             {
                 builder.Append(node.Link.Joint.ConfigurationSource == "solidworks_mate_suggestion"
@@ -796,6 +789,8 @@ namespace SW2URDF.UI
 
         private void ApplyMissingRequiredJointLimitDefaultsToTree()
         {
+            if (jointLimitDefaultsInitialized) return;
+            jointLimitDefaultsInitialized = true;
             foreach (LinkNode node in treeViewJointTree.Nodes)
             {
                 ApplyMissingRequiredJointLimitDefaultsToTree(node);
@@ -819,192 +814,12 @@ namespace SW2URDF.UI
         private static void ApplyMissingRequiredJointLimitDefaults(Joint joint)
         {
             if (joint == null || joint.Limit == null ||
-                !IsMovingOneAxisJoint(JointConfigurationPolicy.Normalize(joint.Type)))
+                !Joint.RequiresMotorLimits(JointConfigurationPolicy.Normalize(joint.Type)))
             {
                 return;
             }
 
-            if (IsJointValueMissing(() => joint.Limit.Effort))
-            {
-                joint.Limit.Effort = 1.0;
-            }
-            if (IsJointValueMissing(() => joint.Limit.Velocity))
-            {
-                joint.Limit.Velocity = 1.0;
-            }
-        }
-
-        private static bool IsJointValueMissing(Func<double> valueAccessor)
-        {
-            try
-            {
-                valueAccessor();
-                return false;
-            }
-            catch (InvalidCastException)
-            {
-                return true;
-            }
-            catch (NullReferenceException)
-            {
-                return true;
-            }
-        }
-
-        private static void AppendJointLimitSemanticErrors(
-            Joint joint,
-            StringBuilder builder)
-        {
-            string jointType = JointConfigurationPolicy.Normalize(joint.Type);
-            double effort;
-            double velocity;
-            bool hasEffort = TryReadFiniteJointValue(() => joint.Limit.Effort, out effort);
-            bool hasVelocity = TryReadFiniteJointValue(() => joint.Limit.Velocity, out velocity);
-            if (IsMovingOneAxisJoint(jointType))
-            {
-                if (!hasEffort)
-                {
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        ChineseUiText.Translate(
-                            "missing required field 'effort' (must be a finite value greater than 0)",
-                            "缺少必填字段 effort（最大力/力矩，必须为大于 0 的有限数值）"));
-                }
-                else if (effort <= 0.0)
-                {
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        ChineseUiText.Translate(
-                            "effort must be a finite value greater than 0",
-                            "effort（最大力/力矩）必须是大于 0 的有限数值"));
-                }
-
-                if (!hasVelocity)
-                {
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        ChineseUiText.Translate(
-                            "missing required field 'velocity' (must be a finite value greater than 0)",
-                            "缺少必填字段 velocity（最大速度，必须为大于 0 的有限数值）"));
-                }
-                else if (velocity <= 0.0)
-                {
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        ChineseUiText.Translate(
-                            "velocity must be a finite value greater than 0",
-                            "velocity（最大速度）必须是大于 0 的有限数值"));
-                }
-            }
-
-            double lower;
-            double upper;
-            bool hasLower = TryReadFiniteJointValue(() => joint.Limit.Lower, out lower);
-            bool hasUpper = TryReadFiniteJointValue(() => joint.Limit.Upper, out upper);
-            if (IsBoundedOneAxisJoint(jointType))
-            {
-                if (!hasLower || !hasUpper)
-                {
-                    List<string> missingBounds = new List<string>();
-                    if (!hasLower) missingBounds.Add("lower");
-                    if (!hasUpper) missingBounds.Add("upper");
-                    string separator = ChineseUiText.Translate(", ", "、");
-                    string formattedBounds = string.Join(
-                        separator,
-                        missingBounds.Select(ExportHelper.FormatJointFieldDisplayName));
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        string.Format(
-                            System.Globalization.CultureInfo.InvariantCulture,
-                            ChineseUiText.Translate(
-                                "missing required limit field(s): {0}",
-                                "缺少必填限位字段：{0}"),
-                            formattedBounds));
-                }
-                else if (lower >= upper)
-                {
-                    AppendJointFieldError(
-                        builder,
-                        joint,
-                        ChineseUiText.Translate(
-                            "bounded lower/upper limits must be finite and lower must be smaller than upper",
-                            "有限位 Joint 的 lower/upper 必须为有限数值，且 lower 必须小于 upper"));
-                }
-            }
-
-            double softLower;
-            double softUpper;
-            bool hasSoftLower = TryReadFiniteJointValue(
-                () => joint.Safety.SoftLower,
-                out softLower);
-            bool hasSoftUpper = TryReadFiniteJointValue(
-                () => joint.Safety.SoftUpper,
-                out softUpper);
-            if (hasSoftLower &&
-                (!hasLower || !hasUpper || softLower < lower || softLower > upper))
-            {
-                AppendJointFieldError(
-                    builder,
-                    joint,
-                    ChineseUiText.Translate(
-                        "soft lower limit must stay within the hard limits",
-                        "软下限必须位于硬限位范围内"));
-            }
-            if (hasSoftUpper &&
-                (!hasLower || !hasUpper || softUpper < lower || softUpper > upper))
-            {
-                AppendJointFieldError(
-                    builder,
-                    joint,
-                    ChineseUiText.Translate(
-                        "soft upper limit must stay within the hard limits",
-                        "软上限必须位于硬限位范围内"));
-            }
-            if (hasSoftLower && hasSoftUpper && softLower > softUpper)
-            {
-                AppendJointFieldError(
-                    builder,
-                    joint,
-                    ChineseUiText.Translate(
-                        "soft lower limit must not exceed soft upper limit",
-                        "软下限不能大于软上限"));
-            }
-        }
-
-        private static bool TryReadFiniteJointValue(
-            Func<double> valueAccessor,
-            out double value)
-        {
-            value = 0.0;
-            try
-            {
-                value = valueAccessor();
-                return !Double.IsNaN(value) && !Double.IsInfinity(value);
-            }
-            catch (InvalidCastException)
-            {
-                return false;
-            }
-            catch (NullReferenceException)
-            {
-                return false;
-            }
-        }
-
-        private static void AppendJointFieldError(
-            StringBuilder builder,
-            Joint joint,
-            string message)
-        {
-            builder.Append(String.IsNullOrWhiteSpace(joint.Name) ? "<unnamed>" : joint.Name)
-                .Append(": ")
-                .Append(message)
-                .Append(".\r\n");
+            joint.Limit.ApplyMissingMotorDefaults();
         }
 
         private void AppendDuplicateJointNameErrors(TreeNodeCollection nodes, StringBuilder builder)
@@ -1855,8 +1670,8 @@ namespace SW2URDF.UI
 
             string jointType = JointConfigurationPolicy.Normalize(
                 ChineseUiText.JointTypeValue(comboBoxJointType.Text));
-            bool moving = IsMovingOneAxisJoint(jointType);
-            bool bounded = IsBoundedOneAxisJoint(jointType);
+            bool moving = Joint.RequiresMotorLimits(jointType);
+            bool bounded = Joint.RequiresPositionBounds(jointType);
             double lower;
             double upper;
             double effort;
@@ -2009,18 +1824,6 @@ namespace SW2URDF.UI
             {
                 jointLimitErrorProvider.SetError(input, message);
             }
-        }
-
-        private static bool IsMovingOneAxisJoint(string jointType)
-        {
-            return jointType == "revolute" ||
-                jointType == "continuous" ||
-                jointType == "prismatic";
-        }
-
-        private static bool IsBoundedOneAxisJoint(string jointType)
-        {
-            return jointType == "revolute" || jointType == "prismatic";
         }
 
         #region Link Properties Controls Handlers

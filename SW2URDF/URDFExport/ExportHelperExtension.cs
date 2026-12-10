@@ -320,31 +320,8 @@ namespace SW2URDF.URDFExport
         {
             if (!node.IsBaseNode)
             {
-                Joint joint = node.Link.Joint;
-                if (Joint.RequiresAxis(joint.Type) && !joint.Axis.HasValidDirection())
-                {
-                    return string.Format(
-                        CultureInfo.InvariantCulture,
-                        ChineseUiText.Translate(
-                            "Joint '{0}' requires a finite, nonzero axis direction.",
-                            "关节 '{0}' 需要有限且非零的轴向向量（axis）。"),
-                        joint.Name);
-                }
-                List<string> missingFields =
-                    joint.GetMissingRequiredFieldNames(includeEditableLimitFields);
-                if (missingFields.Count > 0)
-                {
-                    return FormatMissingJointFieldsMessage(joint, missingFields);
-                }
-                if (includeEditableLimitFields && !joint.AreRequiredFieldsSatisfied())
-                {
-                    return string.Format(
-                        CultureInfo.InvariantCulture,
-                        ChineseUiText.Translate(
-                            "Joint '{0}' is missing one or more required URDF values.",
-                            "关节 '{0}' 缺少一项或多项必填 URDF 参数。"),
-                        joint.Name);
-                }
+                string error = ValidateJointFields(node.Link.Joint, includeEditableLimitFields);
+                if (error.Length != 0) return error;
             }
 
             foreach (LinkNode child in node.Nodes)
@@ -356,6 +333,83 @@ namespace SW2URDF.URDFExport
                 }
             }
             return string.Empty;
+        }
+
+        internal static string ValidateJointFields(Joint joint, bool includeEditableLimitFields)
+        {
+            if (Joint.RequiresAxis(joint.Type) && (joint.Axis == null || !joint.Axis.HasValidDirection()))
+            {
+                return string.Format(CultureInfo.InvariantCulture, ChineseUiText.Translate(
+                    "Joint '{0}' requires a finite, nonzero axis direction.",
+                    "关节 '{0}' 需要有限且非零的轴向向量（axis）。"), joint.Name);
+            }
+
+            List<string> missing = joint.GetMissingRequiredFieldNames(false);
+            if (missing.Count != 0) return FormatMissingJointFieldsMessage(joint, missing);
+            if (!includeEditableLimitFields) return string.Empty;
+
+            string limits = GetJointLimitErrors(joint);
+            if (limits.Length != 0) return limits;
+            return joint.AreRequiredFieldsSatisfied() ? string.Empty :
+                string.Format(CultureInfo.InvariantCulture, ChineseUiText.Translate(
+                    "Joint '{0}' is missing one or more required URDF values.",
+                    "关节 '{0}' 缺少一项或多项必填 URDF 参数。"), joint.Name);
+        }
+
+        internal static string GetJointLimitErrors(Joint joint)
+        {
+            string type = joint.Type;
+            bool moving = Joint.RequiresMotorLimits(type);
+            bool bounded = Joint.RequiresPositionBounds(type);
+            var errors = new List<string>();
+            Limit limit = joint.Limit;
+            double? lower = limit.LowerValue, upper = limit.UpperValue;
+
+            if (moving)
+            {
+                var missing = limit.GetMissingRequiredFieldNames(bounded, true);
+                if (missing.Count != 0) errors.Add(FormatMissingJointFieldsMessage(joint, missing));
+                CheckLimitNumber(joint, errors, "effort", limit.EffortValue, true);
+                CheckLimitNumber(joint, errors, "velocity", limit.VelocityValue, true);
+            }
+            if (bounded)
+            {
+                CheckLimitNumber(joint, errors, "lower", lower, false);
+                CheckLimitNumber(joint, errors, "upper", upper, false);
+                if (lower >= upper)
+                    errors.Add(joint.Name + ": " + ChineseUiText.Translate(
+                        "lower must be smaller than upper.", "lower（下限）必须小于 upper（上限）。"));
+            }
+            else if (type == "continuous" && limit.HasPositionBounds())
+            {
+                errors.Add(joint.Name + ": " + ChineseUiText.Translate(
+                    "continuous joints must not have lower or upper position limits.",
+                    "连续关节不能有 lower（下限）或 upper（上限）位置限位。"));
+            }
+
+            double? softLower = joint.Safety.SoftLowerValue, softUpper = joint.Safety.SoftUpperValue;
+            CheckLimitNumber(joint, errors, "soft_lower_limit", softLower, false);
+            CheckLimitNumber(joint, errors, "soft_upper_limit", softUpper, false);
+            if (softLower.HasValue && (!lower.HasValue || !upper.HasValue || softLower < lower || softLower > upper))
+                errors.Add(joint.Name + ": " + ChineseUiText.Translate(
+                    "soft lower limit must stay within the hard limits.", "软下限必须位于硬限位范围内。"));
+            if (softUpper.HasValue && (!lower.HasValue || !upper.HasValue || softUpper < lower || softUpper > upper))
+                errors.Add(joint.Name + ": " + ChineseUiText.Translate(
+                    "soft upper limit must stay within the hard limits.", "软上限必须位于硬限位范围内。"));
+            if (softLower > softUpper)
+                errors.Add(joint.Name + ": " + ChineseUiText.Translate(
+                    "soft lower limit must not exceed soft upper limit.", "软下限不能大于软上限。"));
+            return string.Join(System.Environment.NewLine, errors);
+        }
+
+        private static void CheckLimitNumber(Joint joint, List<string> errors, string field, double? value, bool positive)
+        {
+            if (!value.HasValue || (!double.IsNaN(value.Value) && !double.IsInfinity(value.Value) &&
+                (!positive || value.Value > 0))) return;
+            string requirement = positive
+                ? ChineseUiText.Translate("must be a finite value greater than 0.", "必须为大于 0 的有限数值。")
+                : ChineseUiText.Translate("must be finite.", "必须为有限数值。");
+            errors.Add(joint.Name + ": " + FormatJointFieldDisplayName(field) + " " + requirement);
         }
 
         private static string FindJointBuildComputationError(LinkNode node)
@@ -440,30 +494,8 @@ namespace SW2URDF.URDFExport
 
             if (link.Parent != null && link.Joint != null)
             {
-                Joint joint = link.Joint;
-                if (Joint.RequiresAxis(joint.Type) && !joint.Axis.HasValidDirection())
-                {
-                    return string.Format(
-                        CultureInfo.InvariantCulture,
-                        ChineseUiText.Translate(
-                            "Joint '{0}' requires a finite, nonzero axis direction.",
-                            "关节 '{0}' 需要有限且非零的轴向向量（axis）。"),
-                        joint.Name);
-                }
-                List<string> missingFields = joint.GetMissingRequiredFieldNames(true);
-                if (missingFields.Count > 0)
-                {
-                    return FormatMissingJointFieldsMessage(joint, missingFields);
-                }
-                if (!joint.AreRequiredFieldsSatisfied())
-                {
-                    return string.Format(
-                        CultureInfo.InvariantCulture,
-                        ChineseUiText.Translate(
-                            "Joint '{0}' is missing one or more required URDF values.",
-                            "关节 '{0}' 缺少一项或多项必填 URDF 参数。"),
-                        joint.Name);
-                }
+                string error = ValidateJointFields(link.Joint, true);
+                if (error.Length != 0) return error;
             }
 
             foreach (Link child in link.Children)
