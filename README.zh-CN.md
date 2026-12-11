@@ -15,7 +15,7 @@ MuJoCo 可以继续使用的机器人模型。
 
 ## 本次更新
 
-**Beta 准备中：**[v20260911-beta1 说明](.github/release-notes/v20260911-beta1.md) 包含分区 STL 减面、实际体积统计、统一输出名称和模型信息保存修复。安装包已完成本地测试，公开下载仍待第三方源码与运行时检查。最新已发布候选版为 [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260908-rc2)，正式版 Latest 不变。
+**下载：** [最新稳定版](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest) · [全部版本与预发布](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases) · [发布流程](docs/wiki/Release-Process-zh-CN.md)
 
 - 可视 STL 与精简碰撞网格共用目标比例，导出后显示实际大小；需要保留的几何细节可能使结果达不到目标比例。
 

@@ -9,7 +9,7 @@ releases.
 ## 1. Prepare Source
 
 1. Update `CHANGELOG.md` with completed work only.
-2. Add `.github/release-notes/vYYYYMMDD.md` with reviewed `## English` and `## 简体中文` sections.
+2. Add `.github/release-notes/<tag>.md` with reviewed `## English` and `## 简体中文` sections.
 3. Run relevant pure, serialization, export, layout, and available Live SolidWorks tests.
 4. Commit source.
 5. Except for ignored/generated `INSTALL/OUTPUT` files, the source worktree must be clean.
@@ -68,28 +68,29 @@ The workflow validates:
 - SHA-256 and provenance;
 - locked dependencies and tools;
 - extracted Inno payload list and every payload hash;
-- existence of reviewed bilingual Release Notes in the source commit;
-- immutable daily tag/Release rules.
+- existence of reviewed bilingual Release Notes on the dispatch ref;
+- tag, channel, and release-note format.
 
 Hosted CI does not have proprietary SolidWorks API build inputs. It verifies and promotes a trusted
 maintainer build instead of rebuilding the plug-in.
 
-## 6. Bilingual Release Notes
+## 6. Public release page
 
-`.github/release-notes/vYYYYMMDD.md` is the only Release body source. It must include:
+Copy [the release-notes template](../../.github/release-notes/template.md) to
+`.github/release-notes/<tag>.md` on the ref used to dispatch the workflow. Commit the final
+notes after testing if needed. The installer tag still points to its compiled source commit. The
+workflow renders the page from the notes and the verified artifact metadata. Keep the shared Windows x64 download links first,
+followed by English and Simplified Chinese with matching facts.
 
-- one non-empty title containing English and Simplified Chinese;
-- a non-empty `## English` section with changes, validation scope, limitations, and manual-test gate;
-- a non-empty `## 简体中文` section containing the same facts;
-- one date placeholder in the bilingual title;
-- exactly one installer filename, installer SHA-256, source-commit, and artifact-commit placeholder in
-  each language section.
+Under Changes, group shipped items as Added, Changed, and Fixed as applicable. Link the relevant
+PR and issue for each fix and credit contributors. Verify that the tagged source contains the fix
+before listing it, and give unresolved reports their current status. Document the SolidWorks version
+and service pack, the tests run on this exact installer, and limitations. Describe test assemblies
+generically and omit local paths and private model names. Link detailed evidence or distribution
+materials below the installer links when applicable.
 
-CI replaces both sections' fact placeholders from the same verified artifact/provenance values; it
-does not translate or invent changes from `CHANGELOG.md`. Missing or empty language sections,
-monolingual titles, and asymmetric fact placeholders fail closed. The GitHub Release title is
-bilingual as well. Legacy public Releases are not rewritten; this policy applies to the current
-Draft and future candidates.
+The workflow checks the template headings, shared download links, and build placeholders. A
+maintainer reviews the wording, evidence, and equivalence of the two languages before publishing.
 
 ## 7. Manual Gate
 
@@ -117,11 +118,27 @@ the Draft public. This workflow can only create a Draft and contains no publicat
 requires a separate maintainer-controlled process outside this workflow. A commit message containing
 “fixed” is not publication approval.
 
-## 8. Tags and Immutability
+## 8. Channels and tags
 
-- Tags use `vYYYYMMDD`.
-- A public daily Release is not moved or overwritten.
-- A second same-day candidate must wait for a later date or explicit maintenance policy; it cannot
-  replace published assets.
-- Release Notes list fixes, features, limits, validation scope, and source commit separately in both
-  supported languages.
+| Channel | Tag | Public listing |
+| --- | --- | --- |
+| Stable | `vYYYYMMDD` | Set Latest only after the normal release gates pass. |
+| Beta | `vYYYYMMDD-beta.N` | Pre-release for feature or fix testing. |
+| RC | `vYYYYMMDD-rc.N` | Pre-release for release acceptance. |
+| Diagnostic | `vYYYYMMDD-diagnostic.N` | Issue-specific pre-release. Explain how to collect evidence and revert. |
+
+Use the intended release date in the tag and a positive sequence number for pre-releases. The
+installer filename retains its actual build date and source hash. Multiple candidates on the same
+day get distinct tags. Public titles use `SW2URDF <tag> · <channel> / <中文类别>`.
+
+Dispatch **Create draft installer release candidate** with that tag and the verified installer.
+Check the draft's download links, asset digests, tag target, and pre-release flag before publishing.
+Check the public page and Latest pointer after publishing. Use the draft to finish incomplete
+publication steps. The workflow refuses a reused tag or release.
+
+## 9. Maintaining published releases
+
+Correct titles, wording, and links in place. Label superseded builds and link the recommended
+replacement. Preserve public tags and asset filenames and hashes. Use a new tag for a changed
+installer. Older naming schemes remain valid at their existing URLs. Remove accidentally published
+or withdrawn releases when necessary after checking references and recording where users should go.
