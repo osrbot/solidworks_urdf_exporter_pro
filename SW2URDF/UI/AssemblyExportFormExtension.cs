@@ -283,7 +283,7 @@ namespace SW2URDF.UI
             }
             if (joint != null) //For the base_link or if none is selected
             {
-                LimitRequiredLabel.Visible = IsMovingOneAxisJoint(joint.Type);
+                LimitRequiredLabel.Visible = Joint.RequiresMotorLimits(joint.Type);
 
                 AxisRequiredLabel.Visible = JointConfigurationPolicy.RequiresMotionAxis(joint.Type);
 
@@ -469,7 +469,7 @@ namespace SW2URDF.UI
                 jointUnitInputsResetForCurrentChange = true;
             }
             displayedJointType = nextType;
-            LimitRequiredLabel.Visible = IsMovingOneAxisJoint(nextType);
+            LimitRequiredLabel.Visible = Joint.RequiresMotorLimits(nextType);
             AxisRequiredLabel.Visible = JointConfigurationPolicy.RequiresMotionAxis(nextType);
             UpdateJointUnitLabels(nextType);
             ValidateJointLimitInputs();
@@ -654,6 +654,10 @@ namespace SW2URDF.UI
             }
 
             JointConfigurationPolicy.ApplyUserSelection(Joint, selectedType);
+            if (ExportHelper.GetJointLimitErrors(Joint).Length == 0)
+            {
+                link.JointLimitsDirty = false;
+            }
             displayedJointType = Joint.Type;
             jointUnitInputsResetForCurrentChange = false;
         }
