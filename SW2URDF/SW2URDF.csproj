@@ -56,7 +56,7 @@
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>true</BootstrapperEnabled>
-    <SolidWorksInstallDir Condition=" '$(SolidWorksInstallDir)' == '' ">E:\Solidworks 2023\SOLIDWORKS Crop\SOLIDWORKS</SolidWorksInstallDir>
+    <SolidWorksInstallDir Condition=" '$(SolidWorksInstallDir)' == '' ">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS</SolidWorksInstallDir>
     <CscToolPath Condition="Exists('$(MSBuildProjectDirectory)\..\packages\Microsoft.Net.Compilers.3.11.0\tools\csc.exe')">$(MSBuildProjectDirectory)\..\packages\Microsoft.Net.Compilers.3.11.0\tools</CscToolPath>
     <CscToolExe Condition="Exists('$(MSBuildProjectDirectory)\..\packages\Microsoft.Net.Compilers.3.11.0\tools\csc.exe')">csc.exe</CscToolExe>
     <NuGetPackageImportStamp>
