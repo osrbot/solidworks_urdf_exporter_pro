@@ -717,8 +717,7 @@ namespace SW2URDF.URDFExport
             }
             if (!link.isFixedFrame)
             {
-                MathTransform frameTransform = GetCoordinateSystemTransform(
-                    link.FrameReference);
+                MathTransform frameTransform = GetLinkFrameTransform(link);
                 if (frameTransform == null)
                 {
                     throw new InvalidOperationException(
@@ -1554,14 +1553,13 @@ namespace SW2URDF.URDFExport
         internal LinkLocalBoundingBox CreateLinkLocalBoundingBox(Link link)
         {
             LinkLocalBoundingBox box = new LinkLocalBoundingBox();
-            if (link == null || link.SWComponents == null || link.SWComponents.Count == 0 ||
-                link.FrameReference == null || !link.FrameReference.IsExplicit)
+            if (link == null || link.SWComponents == null || link.SWComponents.Count == 0)
             {
                 return box;
             }
 
             MathTransform linkTransform =
-                GetCoordinateSystemTransform(link.FrameReference);
+                GetLinkFrameTransform(link);
             if (linkTransform == null)
             {
                 return box;
@@ -1585,14 +1583,13 @@ namespace SW2URDF.URDFExport
         internal IList<LinkLocalBoundingBox> CreateComponentLocalBoundingBoxes(Link link)
         {
             List<LinkLocalBoundingBox> boxes = new List<LinkLocalBoundingBox>();
-            if (link == null || link.SWComponents == null || link.SWComponents.Count == 0 ||
-                link.FrameReference == null || !link.FrameReference.IsExplicit)
+            if (link == null || link.SWComponents == null || link.SWComponents.Count == 0)
             {
                 return boxes;
             }
 
             MathTransform linkTransform =
-                GetCoordinateSystemTransform(link.FrameReference);
+                GetLinkFrameTransform(link);
             if (linkTransform == null)
             {
                 return boxes;
@@ -2655,7 +2652,7 @@ namespace SW2URDF.URDFExport
             int errors = 0;
             int warnings = 0;
 
-            MathTransform frameTransform = GetCoordinateSystemTransform(link.FrameReference);
+            MathTransform frameTransform = GetLinkFrameTransform(link);
             if (frameTransform == null)
             {
                 throw new InvalidOperationException(
@@ -2722,7 +2719,7 @@ namespace SW2URDF.URDFExport
             UpdateProgressTitle("Preparing STL: " + link.Name,
                 "\u6b63\u5728\u51c6\u5907 STL: " + link.Name);
 
-            MathTransform frameTransform = GetCoordinateSystemTransform(link.FrameReference);
+            MathTransform frameTransform = GetLinkFrameTransform(link);
             if (frameTransform == null)
             {
                 throw new InvalidOperationException(
@@ -3046,9 +3043,7 @@ namespace SW2URDF.URDFExport
                 ", save path " + SavePath +
                 ", z is up " + zIsUp +
                 ", started " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz"));
-            URDFRobot.BaseLink.FrameReference = CreateBaseRefOrigin(zIsUp);
-            MathTransform coordSysTransform =
-                GetCoordinateSystemTransform(URDFRobot.BaseLink.FrameReference);
+            MathTransform coordSysTransform = CreateAutomaticBaseFrame(zIsUp);
             if (coordSysTransform == null)
             {
                 throw new InvalidOperationException(

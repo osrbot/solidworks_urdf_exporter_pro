@@ -9,6 +9,40 @@ namespace SW2URDF.Test
 {
     public class TestInertiaConvention
     {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AutomaticBaseFramePreservesTheLegacyAxes(bool zIsUp)
+        {
+            double[] frame = ExportHelper.AutomaticBaseFrameData(zIsUp);
+            var expected = MathOps.GetRotation(new[] { zIsUp ? -Math.PI / 2 : 0.0, 0.0, 0.0 });
+
+            Assert.Equal(16, frame.Length);
+            for (int column = 0; column < 3; column++)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    Assert.Equal(expected[row, column], frame[column * 3 + row], 10);
+                }
+            }
+            Assert.Equal(new[] { 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0 }, frame.Skip(9));
+        }
+
+        [Fact]
+        public void AutomaticBaseFrameDoesNotReplaceChildOrExplicitReferences()
+        {
+            Link root = new Link();
+            var automatic = CadFeatureReference.Automatic(ReferenceGeometryKind.CoordinateSystem);
+            var explicitFrame = CadFeatureReference.ExplicitRoot(
+                ReferenceGeometryKind.CoordinateSystem, new byte[] { 1 });
+
+            Assert.True(ExportHelper.UsesAutomaticBaseFrame(root, automatic));
+            Assert.False(ExportHelper.UsesAutomaticBaseFrame(new Link(root), automatic));
+            Assert.False(ExportHelper.UsesAutomaticBaseFrame(root, explicitFrame));
+            Assert.False(ExportHelper.UsesAutomaticBaseFrame(
+                root, CadFeatureReference.Automatic(ReferenceGeometryKind.Axis)));
+        }
+
         [Fact]
         public void TestSolidWorksMomentProductsArePreservedForUrdf()
         {
