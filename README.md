@@ -16,7 +16,7 @@ OpenUSD, or MuJoCo workflows.
 
 ## This update
 
-**Beta preparation:** [v20260911-beta1 notes](.github/release-notes/v20260911-beta1.md) cover partitioned STL reduction, measured file-size feedback, shared output naming and metadata persistence. The installer is tested locally but public distribution awaits third-party source/runtime checks. The latest published candidate is [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260908-rc2); the stable Latest download is unchanged.
+**Downloads:** [Latest stable](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest) · [All releases and pre-releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases) · [Release process](docs/wiki/Release-Process.md)
 
 - Reduce visual STL and simplified collision meshes with the same target ratio. Show measured sizes after export; protected geometry may prevent reaching the target.
 
