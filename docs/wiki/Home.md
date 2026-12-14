@@ -5,14 +5,7 @@
 SW2URDF is a community-maintained SolidWorks robot-model exporter. It turns assembly Link, Joint,
 frame, mass, collision, and appearance data into files that ROS, OpenUSD, or MuJoCo can use.
 
-Project: <https://github.com/osrbot/solidworks_urdf_exporter_pro>
-
-## Latest update
-
-The latest update adds reviewed legacy-configuration migration and measured-mass calibration,
-fixes Link/Joint edits and inertia-frame changes, and preserves successful outputs when another
-target fails. See [Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases).
-Initial preview and inertia validation can still take considerable time on large assemblies.
+[Repository](https://github.com/osrbot/solidworks_urdf_exporter_pro) · [Download the latest release](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest) · [Changelog](https://osrbot.github.io/solidworks_urdf_exporter_pro/en/changelog)
 
 ## Why use it
 
@@ -23,6 +16,8 @@ Initial preview and inertia validation can still take considerable time on large
 - Configure Link, Joint, inertia, collision, and appearance in focused pages that handle long paths.
 
 ## Start here
+
+Initial preview and inertia validation can take time on large assemblies.
 
 - First export: [Quick Start](Quick-Start)
 - Installation and upgrades: [Installation](Installation)

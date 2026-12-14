@@ -1,16 +1,8 @@
 # What Has Changed from the Community Edition?
 
-The current version keeps the familiar SolidWorks export workflow while addressing problems with complex assemblies, physical validation, modern output formats, and general usability.
-
-## September 8, 2026 candidate
-
-- Simulation Settings now serve OpenUSD and MJCF: shared base/joint control intent, separate gains, and restoration after saving and restarting.
-- Enter measured Link mass directly to calibrate inertia without modifying CAD component properties. See [Inertia](/en/features/inertia).
-- Fix the empty tree after failed cancel/save, Mimic case matching, export-setting restoration and selected DPI layout issues.
-- RC2 checks MJCF drive parameters before generating meshes, with an explicit choice to skip MJCF and continue other selected targets. Gains are never invented automatically.
-- RC1 passed a SW2023 SP1 four-target export, MuJoCo compilation and one-step execution, and USD structural validation. After installing RC2, the user reported no new issues so far during manual testing. Isaac Sim and long-running simulations were not tested.
-
-Download [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260908-rc2). This is a pre-release; the stable release remains available separately.
+SW2URDF keeps the community edition’s SolidWorks export workflow.
+The table compares how the two editions handle assemblies, validation, and export.
+See the [changelog](/en/changelog) for fixes and known limitations by release.
 
 | Use case | Community edition | Current version |
 | --- | --- | --- |
@@ -26,10 +18,10 @@ Download [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/
 ## Direct improvements in the interface
 
 - Joint basic information, reference geometry, origin, and axis are shown in separate sections, so long paths remain readable.
-- The Limits page supplies the smallest valid default for missing required positive values. A valid user value always takes precedence.
-- The Link page is divided into Inertia, Visual/Collision, and Appearance tabs.
-- At the retested window size, the Joint Basic and Limits and Safety pages keep complete input borders without extra scrollbars. This does not verify every DPI or multi-monitor combination.
-- Selecting OpenUSD or MJCF enables the shared Simulation Settings dialog, without filling the main page with extra controls.
+- For movable joints, the Limits page fills in `1` for missing `effort` or `velocity` values. Replace the defaults with actual limits. If you clear a field, enter a positive value before export.
+- The Link page has Inertia, Visual/Collision, and Appearance tabs. You can [calibrate inertia using the measured mass of the entire Link](/en/features/inertia) without changing SolidWorks components.
+- OpenUSD and MJCF share the base mode and joint control mode in **Simulation Settings**. Enter gains on each target’s tab. Saved settings persist across restarts.
+- SW2URDF checks [MJCF drive parameters](/en/exports/mujoco) before generating meshes. If parameters are missing, you can skip MJCF and export the other selected formats.
 
 ## Editing Links
 
@@ -47,4 +39,4 @@ Download [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/
 
 ![OpenUSD settings](/screenshots/openusd-settings.png)
 
-<p class="caption">Previous OpenUSD settings screenshot. The candidate uses shared Simulation Settings with separate target tabs. No Isaac version is required.</p>
+<p class="caption">This screenshot shows the older OpenUSD dialog. Open the OpenUSD tab in Simulation Settings. You can export without specifying an Isaac Sim version.</p>

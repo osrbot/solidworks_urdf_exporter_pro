@@ -14,15 +14,17 @@ than zero. For bounded joints, also check the lower and upper limits.
 
 ## An Older Export Configuration Is Detected
 
-Do not delete the old configuration first. For v1.5 configurations, a migration dialog preserves
-the Link tree, joint parameters, and component bindings while reviewing coordinate systems and axes.
-Unique matches in the original owning scope are selected automatically; unresolved references
-require an explicit selection.
+Keep the original configuration. Follow the [upgrade steps](/en/guide/installation#upgrade) on a copy of the assembly.
+The version numbers below refer to the storage format in the assembly.
 
-After confirming migration, review the normal export pages. Saving adds the current-format
-configuration and retains the old one. Cancelling does not modify the original configuration.
-Only v1.5 migration is supported currently; other versions or unreadable data are reported rather
-than guessed.
+- **1.0 through 1.2** preserve the Link tree, component bindings, and reference names.
+  These formats omit manual overrides for mass, inertia, and joint limits. Check those values and enter any missing overrides before export.
+- **1.3 through 1.5** retain the physical properties, joint parameters, and export settings saved in the configuration.
+
+SW2URDF selects a coordinate system or axis automatically when it finds a unique match.
+If the reference is missing or ambiguous, select the object in the correct component.
+Migration stops if the format is unsupported, the data is corrupt, or multiple configurations share the highest version.
+Keep the error details and log when you [ask for help](/en/support/help-and-contribute).
 
 ## Inertia Preview Fails
 

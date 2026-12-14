@@ -2,17 +2,28 @@
 
 All notable OSRBot-maintained changes to this fork are documented here.
 
+[Release summaries](docs/en/changelog.md) · [中文更新日志](docs/changelog.md) · [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)
+
 ## Unreleased
 
-- 关节缺少限位时仍可打开导出编辑器。首次打开时，缺失的最大出力（effort）和最大速度（velocity）预填为 `1`。手动清空后，字段在本次编辑中保持为空，导出前会提示补齐。
-- Joints with missing limits can now open in the export editor. On first load, missing effort and velocity default to `1`. If you clear a required field, it stays blank during editing and must be filled before export.
+## 2026-12-11 / [v20261211](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20261211)
 
-## 2026-09-11 / v20260911-beta1 (Prepared / 待发布)
+- [#4](https://github.com/osrbot/solidworks_urdf_exporter_pro/pull/4) 读取限位配合时保留选择和压缩状态。[#5](https://github.com/osrbot/solidworks_urdf_exporter_pro/pull/5) 允许在预览时补填缺失的关节限值，写出文件前再次校验。
+- Limit mate reads preserve selection and suppression. The editor accepts incomplete joint limits for review and checks them before export.
+- 自动基座直接计算坐标变换。混合配置按组件实例读取质量覆盖。修复未命名材质的颜色导出，构建默认使用标准 SolidWorks 安装路径，仍可设置 `SolidWorksInstallDir`。
+- The exporter computes the automatic base transform directly, reads mass overrides per component configuration, and preserves unnamed material colors. Builds use the standard SolidWorks path unless you set `SolidWorksInstallDir`.
+- [#1](https://github.com/osrbot/solidworks_urdf_exporter_pro/issues/1) 报告的惯量报错及后续崩溃仍需原装配体验证。
+- The reported inertia error and subsequent crash still need verification with the original assembly.
 
-Beta installer publication is pending third-party source/runtime checks. The
-following changes and measurements are complete; this heading is not a public
-download announcement.
-Beta 安装包仍待第三方源码与运行时检查；以下功能和测量已完成，不代表已公开提供下载。
+## 2026-09-13 / [v20260913](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260913)
+
+- 支持旧版 XML 配置迁移和 STL 减面。此版本将盒体、圆柱、球体和组件包围盒导出为碰撞 STL，v20261211 对这些形状使用 URDF 原生几何体。
+- Added legacy XML migration and STL reduction. This release exported collision boxes, cylinders, spheres, and component boxes as STL meshes. Version v20261211 uses native URDF geometry for those shapes.
+
+## 2026-09-11 / v20260911-beta1 (Build notes / 构建记录)
+
+These measurements describe a local beta build. See [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases) for published installers.
+以下数据来自当时的本地测试构建。已发布的安装包见 [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)。
 
 - MuJoCo 与其他格式共用手动设置的输出名称；许可证支持常用下拉选项和自定义输入。修复模型元数据和输出目标的保存，以及“不含网格”导出的元数据校验。
 - MuJoCo shares the configured output name with other targets. Add editable license presets and preserve model metadata/export targets, including validation in mesh-free export.
