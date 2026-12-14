@@ -19,6 +19,9 @@ namespace SW2URDF.URDF
         [DataMember]
         private readonly URDFAttribute KVelocityAttribute;
 
+        internal double? SoftLowerValue => SoftLowerAttribute.Value as double?;
+        internal double? SoftUpperValue => SoftUpperAttribute.Value as double?;
+
         public double SoftLower
         {
             get => (double)SoftLowerAttribute.Value;

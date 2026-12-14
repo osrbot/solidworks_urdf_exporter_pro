@@ -8,6 +8,10 @@ on:
         required: true
         default: false
         type: boolean
+      release_tag:
+        description: "Release tag, for example v20261211, v20261211-beta.1, v20261211-rc.1, or v20261211-diagnostic.1."
+        required: true
+        type: string
       installer:
         description: "Installer path, for example INSTALL/OUTPUT/sw2urdfSetup_20260629_598c7dd.exe. Leave empty to select the newest committed candidate."
         required: false
@@ -32,6 +36,52 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Validate release tag and channel
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$RELEASE_TAG" =~ ^v([0-9]{8})(-(beta|rc|diagnostic)\.([1-9][0-9]*))?$ ]]; then
+            echo "Expected vYYYYMMDD, vYYYYMMDD-beta.N, vYYYYMMDD-rc.N, or vYYYYMMDD-diagnostic.N." >&2
+            exit 1
+          fi
+          date_code="${BASH_REMATCH[1]}"
+          channel="${BASH_REMATCH[3]}"
+          iso_date="${date_code:0:4}-${date_code:4:2}-${date_code:6:2}"
+          if [[ "$(date -u -d "$iso_date" +%Y%m%d 2>/dev/null)" != "$date_code" ]]; then
+            echo "Release tag date is invalid: $RELEASE_TAG." >&2
+            exit 1
+          fi
+
+          case "$channel" in
+            beta) label="Beta / 测试版" ;;
+            rc) label="RC / 候选版" ;;
+            diagnostic) label="Diagnostic / 诊断版" ;;
+            '') label="Stable / 稳定版" ;;
+          esac
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists. Review the existing draft or choose a new version." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --refs origin "refs/tags/$RELEASE_TAG"; then
+            echo "Tag $RELEASE_TAG already exists." >&2
+            exit 1
+          else
+            status=$?
+            if [[ "$status" != 2 ]]; then exit "$status"; fi
+          fi
+
+          {
+            echo "tag=$RELEASE_TAG"
+            echo "channel=$channel"
+            echo "label=$label"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Install installer inspection tool
         shell: bash
@@ -126,7 +176,6 @@ jobs:
 
           release_date="${BASH_REMATCH[1]}"
           release_commit="${BASH_REMATCH[2]}"
-          release_tag="v${release_date}"
           if ! source_sha="$(git rev-parse --verify "${release_commit}^{commit}" 2>/dev/null)"; then
             echo "Installer source commit does not exist: $release_commit" >&2
             exit 1
@@ -358,14 +407,11 @@ jobs:
 
           {
             echo "path=$installer"
-            echo "sha256_path=$sha256_path"
             echo "provenance_path=$provenance_path"
             echo "filename=$filename"
-            echo "date=$release_date"
-            echo "commit=$release_commit"
             echo "source_sha=$source_sha"
             echo "artifact_sha=$artifact_sha"
-            echo "tag=$release_tag"
+            echo "sha256=$actual_sha256"
             echo "create_draft=true"
           } >> "$GITHUB_OUTPUT"
 
@@ -374,13 +420,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.installer.outputs.tag }}
-          RELEASE_DATE: ${{ steps.installer.outputs.date }}
-          RELEASE_COMMIT: ${{ steps.installer.outputs.commit }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_CHANNEL: ${{ steps.release.outputs.channel }}
+          RELEASE_LABEL: ${{ steps.release.outputs.label }}
           RELEASE_SOURCE_SHA: ${{ steps.installer.outputs.source_sha }}
           RELEASE_ARTIFACT_SHA: ${{ steps.installer.outputs.artifact_sha }}
           INSTALLER_PATH: ${{ steps.installer.outputs.path }}
-          INSTALLER_SHA256_PATH: ${{ steps.installer.outputs.sha256_path }}
+          INSTALLER_SHA256: ${{ steps.installer.outputs.sha256 }}
           INSTALLER_PROVENANCE_PATH: ${{ steps.installer.outputs.provenance_path }}
           INSTALLER_FILE: ${{ steps.installer.outputs.filename }}
         run: |
@@ -388,114 +434,79 @@ jobs:
 
           notes_template="$(mktemp)"
           notes="$(mktemp)"
-          release_date_display="${RELEASE_DATE:0:4}-${RELEASE_DATE:4:2}-${RELEASE_DATE:6:2}"
           release_notes_path=".github/release-notes/${RELEASE_TAG}.md"
-          if ! git show "${RELEASE_SOURCE_SHA}:${release_notes_path}" > "$notes_template"; then
-            echo "The source commit must contain reviewed bilingual release notes at ${release_notes_path}." >&2
+          if ! git show "${GITHUB_SHA}:${release_notes_path}" > "$notes_template"; then
+            echo "The workflow ref must contain reviewed bilingual release notes at ${release_notes_path}." >&2
             exit 1
           fi
 
-          python3 - "$notes_template" <<'PY'
+          python3 - "$notes_template" "$notes" <<'PY'
+          import os
           import re
           import sys
           from pathlib import Path
 
-          text = Path(sys.argv[1]).read_text(encoding="utf-8")
-          first = next((line.strip() for line in text.splitlines() if line.strip()), "")
-          if not first.startswith("# "):
-              raise SystemExit("Release notes must start with a level-one bilingual title.")
-          title = first[2:].strip()
-          if not re.search(r"[A-Za-z]", title) or not re.search(r"[\u4e00-\u9fff]", title):
-              raise SystemExit("Release notes title must contain English and Simplified Chinese.")
-          if title.count("{{RELEASE_DATE}}") != 1:
-              raise SystemExit("The bilingual release-notes title must contain {{RELEASE_DATE}} exactly once.")
+          text = Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+          title, _, text = text.partition("\n")
+          if title != "# SW2URDF {{RELEASE_TAG}} · {{RELEASE_LABEL}}":
+              raise SystemExit("Copy the title from .github/release-notes/template.md.")
 
-          sections = {}
-          positions = {}
-          for heading in ("English", "简体中文"):
-              matches = list(re.finditer(rf"(?m)^## {re.escape(heading)}[ \t]*$", text))
-              if len(matches) != 1:
-                  raise SystemExit(f"Release notes require exactly one non-empty ## {heading} section.")
-              positions[heading] = matches[0].start()
-              start = matches[0].end()
-              following = re.search(r"(?m)^#{1,2} .+$", text[start:])
-              body = text[start:start + following.start()] if following else text[start:]
-              sections[heading] = body
-              reviewed = re.sub(r"<!--.*?-->", "", body, flags=re.S)
-              reviewed = re.sub(r"\{\{[A-Z0-9_]+\}\}", "", reviewed)
-              reviewed = re.sub(r"(?m)^#{1,6} .*$", "", reviewed)
-              if not re.search(r"[A-Za-z\u4e00-\u9fff]", reviewed):
-                  raise SystemExit(f"Release notes section ## {heading} must contain reviewed text.")
-          if positions["English"] >= positions["简体中文"]:
-              raise SystemExit("The English release-notes section must precede Simplified Chinese.")
+          headings = ("Download / 下载", "English", "简体中文")
+          actual_headings = re.findall(r"(?m)^## (.+)$", text)
+          if actual_headings != list(headings):
+              raise SystemExit("Expected Download, English, and Simplified Chinese headings in order.")
 
+          parts = re.split(r"(?m)^## .+$", text)
+          download, english, chinese = parts[1:]
+          if download.count("{{RELEASE_DOWNLOAD_URL}}") != 3:
+              raise SystemExit("Include direct installer, SHA-256, and provenance links.")
           fact_placeholders = (
-              "{{INSTALLER_FILE}}",
-              "{{INSTALLER_SHA256}}",
-              "{{RELEASE_SOURCE_SHA}}",
-              "{{RELEASE_ARTIFACT_SHA}}",
+              "INSTALLER_FILE", "INSTALLER_SHA256", "RELEASE_SOURCE_SHA", "RELEASE_ARTIFACT_SHA",
           )
-          for heading, body in sections.items():
-              for placeholder in fact_placeholders:
-                  if body.count(placeholder) != 1:
-                      raise SystemExit(
-                          f"## {heading} must contain shared fact placeholder {placeholder} exactly once."
-                      )
+          for heading, body, expected_sections in (
+              ("English", english, ["Changes", "Validation and limits", "Build"]),
+              ("简体中文", chinese, ["本次更新", "验证与限制", "构建"]),
+          ):
+              sections = re.split(r"(?m)^### (.+)$", body)
+              if sections[1::2] != expected_sections:
+                  raise SystemExit(f"## {heading} must use the sections in the template.")
+              for section, content in zip(expected_sections[:2], sections[2::2][:2]):
+                  reviewed = re.sub(r"<!--.*?-->", "", content, flags=re.S)
+                  reviewed = re.sub(r"(?m)^#{1,6} .*$", "", reviewed)
+                  if not re.search(r"[A-Za-z\u4e00-\u9fff]", reviewed):
+                      raise SystemExit(f"## {heading} needs reviewed content under {section}.")
+              for field in fact_placeholders:
+                  if body.count("{{" + field + "}}") != 1:
+                      raise SystemExit(f"## {heading} must include {field} exactly once.")
+
+          values = {
+              key: os.environ[key]
+              for key in ("INSTALLER_FILE", "INSTALLER_SHA256", "RELEASE_SOURCE_SHA", "RELEASE_ARTIFACT_SHA")
+          }
+          repo = os.environ["GITHUB_SERVER_URL"] + "/" + os.environ["GITHUB_REPOSITORY"]
+          values["RELEASE_DOWNLOAD_URL"] = repo + "/releases/download/" + os.environ["RELEASE_TAG"]
+          for key, value in values.items():
+              text = text.replace("{{" + key + "}}", value)
+          if re.search(r"\{\{[A-Z0-9_]+\}\}", text):
+              raise SystemExit("Release notes contain an unresolved placeholder.")
+          Path(sys.argv[2]).write_text(text.strip() + "\n", encoding="utf-8")
           PY
 
-          for required_placeholder in \
-            "{{RELEASE_DATE}}" \
-            "{{INSTALLER_FILE}}" \
-            "{{INSTALLER_SHA256}}" \
-            "{{RELEASE_SOURCE_SHA}}" \
-            "{{RELEASE_ARTIFACT_SHA}}"; do
-            if ! grep -Fq "$required_placeholder" "$notes_template"; then
-              echo "Release notes are missing required placeholder: ${required_placeholder}" >&2
-              exit 1
-            fi
-          done
-
-          installer_sha256="$(sha256sum "$INSTALLER_PATH" | awk '{print $1}')"
-          awk \
-            -v release_date="$release_date_display" \
-            -v installer_file="$INSTALLER_FILE" \
-            -v installer_sha256="$installer_sha256" \
-            -v source_sha="$RELEASE_SOURCE_SHA" \
-            -v artifact_sha="$RELEASE_ARTIFACT_SHA" '
-              {
-                gsub(/\{\{RELEASE_DATE\}\}/, release_date)
-                gsub(/\{\{INSTALLER_FILE\}\}/, installer_file)
-                gsub(/\{\{INSTALLER_SHA256\}\}/, installer_sha256)
-                gsub(/\{\{RELEASE_SOURCE_SHA\}\}/, source_sha)
-                gsub(/\{\{RELEASE_ARTIFACT_SHA\}\}/, artifact_sha)
-                print
-              }
-            ' "$notes_template" > "$notes"
-
-          if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$notes"; then
-            echo "Release notes contain an unresolved placeholder." >&2
-            exit 1
+          options=(--draft)
+          if [[ -n "$RELEASE_CHANNEL" ]]; then
+            options+=(--prerelease --latest=false)
           fi
 
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            is_draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')"
-            if [[ "$is_draft" == "true" ]]; then
-              echo "Removing an incomplete draft before retrying ${RELEASE_TAG}."
-              gh release delete "$RELEASE_TAG" --yes --cleanup-tag
-            else
-              echo "Release tag ${RELEASE_TAG} already exists. Daily releases are immutable." >&2
-              exit 1
-            fi
-          elif git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}" >/dev/null; then
-            echo "Release tag ${RELEASE_TAG} already exists. Daily releases are immutable." >&2
-            exit 1
-          fi
+          # The downloadable sidecar must work next to the downloaded EXE.
+          checksum_dir="$(mktemp -d)"
+          checksum_asset="$checksum_dir/$INSTALLER_FILE.sha256"
+          printf '%s  %s\n' "$INSTALLER_SHA256" "$INSTALLER_FILE" > "$checksum_asset"
 
           gh release create "$RELEASE_TAG" \
             "$INSTALLER_PATH" \
-            "$INSTALLER_SHA256_PATH" \
+            "$checksum_asset" \
             "$INSTALLER_PROVENANCE_PATH" \
-            --draft \
+            "${options[@]}" \
             --target "$RELEASE_SOURCE_SHA" \
-            --title "SW2URDF Installer Candidate ${RELEASE_DATE} / SW2URDF 安装包候选 ${RELEASE_DATE}" \
+            --title "SW2URDF $RELEASE_TAG · $RELEASE_LABEL" \
             --notes-file "$notes"
