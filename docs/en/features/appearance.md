@@ -1,8 +1,20 @@
+<script setup>
+import ArmGeometry from '../../.vitepress/theme/ArmGeometry.vue'
+</script>
+
 # Appearance
 
 The Appearance page controls display colors only. It does not affect Collision or Inertial calculations.
 
-![Link Appearance page](/screenshots/link-appearance.png)
+[![Link Appearance page](/screenshots/link-appearance.png)](/screenshots/link-appearance.png)
+
+## Check component assignments with color
+
+Give adjacent links different colors. Color boundaries should follow the joints. The base is gray, the two arm segments are blue and teal, and the end effector is orange. If a moving part takes the color of the wrong segment, check the [Link tree](/en/features/link-tree).
+
+The illustration uses the [sample arm URDF and STL files](https://github.com/osrbot/solidworks_urdf_exporter_pro/tree/master/examples/3_DOF_ARM/3_DOF_ARM_description). Colors identify links and boxes illustrate a collision approximation. The original URDF uses mesh collisions.
+
+<ArmGeometry />
 
 ## Fields
 

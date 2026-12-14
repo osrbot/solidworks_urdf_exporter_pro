@@ -23,6 +23,10 @@
 
 旧格式中缺少的参数需要手动核对，详见[旧配置排查](/support/troubleshooting#检测到旧版导出配置)。
 
+以三自由度机械臂为例，核对四个 Link 的七条引用。`prox_link` 的坐标系和轴应分别指向 `Origin_prox_joint` 和 `Axis_prox_joint`。
+
+[![旧配置迁移窗口中四个 Link 的坐标系和轴匹配结果](/screenshots/arm-migration.png)](/screenshots/arm-migration.png)
+
 ## 当前使用环境
 
 | 项目 | 说明 |

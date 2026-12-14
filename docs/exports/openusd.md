@@ -39,14 +39,16 @@ OpenUSD 独立标签页保存刚度、阻尼、自碰撞和机器人类型。不
 非法类型、重复或不存在的关节、非有限增益会报错，不会静默忽略。插件不猜控制参数，
 不生成训练世界，也不声称已完成 Isaac Sim 的运行验证。
 
-![OpenUSD 设置](/screenshots/openusd-settings.png)
+打开**仿真设置**，切换到 **OpenUSD**，核对机器人类型、自碰撞选项和各关节的增益。
+
+[![OpenUSD 标签页中的机器人类型、自碰撞和关节增益](/screenshots/openusd-settings.png)](/screenshots/openusd-settings.png)
 
 ## 路径和编码
 
 主文件使用可读的 UTF-8 文本，几何文件使用相对路径。完整目录可以复制到另一台电脑，不依赖原
 导出位置的盘符或用户目录。
 
-![OpenUSD 本地预览](/screenshots/openusd-local-preview.png)
+[![OpenUSD 本地预览](/screenshots/openusd-local-preview.png)](/screenshots/openusd-local-preview.png)
 
 <p class="caption">从 robot.usd 载入几何的本地检查结果。</p>
 

@@ -24,6 +24,10 @@ When **Migrate export configuration** opens, follow these steps.
 
 See [Troubleshooting](/en/support/troubleshooting#an-older-export-configuration-is-detected) for values that older formats omit.
 
+For the sample arm, check seven references across four links. The frame and axis for `prox_link` should point to `Origin_prox_joint` and `Axis_prox_joint`.
+
+[![The migration dialog matches frames and axes for four links](/screenshots/arm-migration.png)](/screenshots/arm-migration.png)
+
 ## Supported environment
 
 | Item | Details |
