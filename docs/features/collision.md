@@ -1,9 +1,21 @@
+<script setup>
+import ArmGeometry from '../.vitepress/theme/ArmGeometry.vue'
+</script>
+
 # 可视与碰撞页面
 
 这个页面同时设置 Visual 网格原点和 Collision 生成方式。Visual 用于显示，Collision 用于接触
 计算，两者不必使用同样复杂的几何。
 
-![可视与碰撞页面](/screenshots/link-collision.png)
+[![可视与碰撞页面](/screenshots/link-collision.png)](/screenshots/link-collision.png)
+
+## 对照可视网格和碰撞范围
+
+关闭再打开**叠加碰撞包围盒**，对比底座边缘和肘部空隙。橙色框按每个 Link 的局部坐标轴包围网格。若盒角占用了机构需要的间隙，试用圆柱、凸包或碰撞网格，再检查运动范围。
+
+示意图根据[示例机械臂的 URDF 和 STL](https://github.com/osrbot/solidworks_urdf_exporter_pro/tree/master/examples/3_DOF_ARM/3_DOF_ARM_description)绘制。颜色用于区分 Link，包围盒用于演示碰撞近似，原始 URDF 使用网格碰撞。
+
+<ArmGeometry show-boxes />
 
 ## 页面字段
 

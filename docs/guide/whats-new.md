@@ -37,6 +37,6 @@ SW2URDF 沿用社区原版的 SolidWorks 导出流程。下表对比两者在建
 - **OpenUSD**：输出可以整体搬运的机器人资产，供 Isaac Sim 或其他 USD 工具继续使用。
 - **MuJoCo MJCF**：输出可载入的机器人模型，供用户继续添加场景、执行器和控制。
 
-![OpenUSD 设置页面](/screenshots/openusd-settings.png)
+打开**仿真设置**，切换到 **OpenUSD**，核对机器人类型、自碰撞选项和各关节的增益。
 
-<p class="caption">图中为旧版 OpenUSD 界面。现在请在“仿真设置”中打开 OpenUSD 标签页，无需填写 Isaac Sim 版本。</p>
+[![OpenUSD 标签页中的机器人类型、自碰撞和关节增益](/screenshots/openusd-settings.png)](/screenshots/openusd-settings.png)

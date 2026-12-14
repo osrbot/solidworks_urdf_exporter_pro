@@ -37,6 +37,6 @@ See the [changelog](/en/changelog) for fixes and known limitations by release.
 - **OpenUSD**: produces a portable robot asset for further use in Isaac Sim or other USD tools.
 - **MuJoCo MJCF**: produces a loadable robot model to which users can add scenes, actuators, and controls.
 
-![OpenUSD settings](/screenshots/openusd-settings.png)
+In **Simulation Settings**, open **OpenUSD** and review the robot type, self-collision setting and joint gains.
 
-<p class="caption">This screenshot shows the older OpenUSD dialog. Open the OpenUSD tab in Simulation Settings. You can export without specifying an Isaac Sim version.</p>
+[![OpenUSD robot type, self-collision and joint gains](/screenshots/openusd-settings-en.png)](/screenshots/openusd-settings-en.png)
