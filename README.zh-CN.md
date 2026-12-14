@@ -13,19 +13,7 @@ MuJoCo 可以继续使用的机器人模型。
 
 > 这是社区维护项目，不是 Dassault Systemes、ROS、NVIDIA 或 MuJoCo 官方发行版。
 
-## 本次更新
-
-**Beta 准备中：**[v20260911-beta1 说明](.github/release-notes/v20260911-beta1.md) 包含分区 STL 减面、实际体积统计、统一输出名称和模型信息保存修复。安装包已完成本地测试，公开下载仍待第三方源码与运行时检查。最新已发布候选版为 [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260908-rc2)，正式版 Latest 不变。
-
-- 可视 STL 与精简碰撞网格共用目标比例，导出后显示实际大小；需要保留的几何细节可能使结果达不到目标比例。
-
-- 旧版配置可以在核对组件、坐标系和轴后迁移，原配置保留。
-- 支持 SolidWorks 质量属性覆盖和实测质量校准，惯性预览与导出使用同一组结果。
-- 修复 Link 多选、修改层级、Joint 重命名及惯性坐标系转换中的数据保留问题。
-- 单个输出目标失败时，保留其他成功目标，并分别显示原因和目录。
-- 改善显示缩放、页面重绘和 STL 导出状态反馈。大型装配体首次预览仍可能等待较长时间。
-
-详见[更新说明](CHANGELOG.md)和[安装包下载](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)。
+[下载稳定版](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest) · [使用文档](https://osrbot.github.io/solidworks_urdf_exporter_pro/) · [更新日志](https://osrbot.github.io/solidworks_urdf_exporter_pro/changelog) · [所有版本](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)
 
 ## 为什么使用
 
@@ -66,8 +54,7 @@ Joint，容易出错。SW2URDF 把这些步骤放进一个三步向导，并在�
 
 ## 安装
 
-1. 从 [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases) 下载
-   已发布的 x64 安装包。
+1. 从[最新稳定版](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest)下载 x64 安装包。
 2. 关闭所有 SolidWorks 进程。
 3. 以管理员身份运行安装包。
 4. 重新启动 SolidWorks。

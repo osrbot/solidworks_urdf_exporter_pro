@@ -2,10 +2,10 @@
 
 `docs/` 同时保存普通用户手册和项目维护资料：
 
-- `index.md`、`guide/`、`features/`、`exports/`、`support/`：VitePress 用户站点；
+- `index.md`、`changelog.md`、`guide/`、`features/`、`exports/`、`support/`：VitePress 用户站点；
 - `en/`：与中文页面路径一一对应的英文站点；
 - `wiki/`：GitHub Wiki 的版本化内容，不参与 VitePress 构建；
-- `architecture/`、`development/`：架构、兼容性和维护资料，不进入用户站点；
+- `architecture/`、`development/`、`legacy-configuration-migration.md`：架构、兼容性和维护资料，不进入用户站点；
 - `planning/`、`reviews/`：历史设计记录，不进入用户站点。
 
 ## 本地预览
@@ -37,3 +37,4 @@ VitePress 输出目录是 `docs/.vitepress/dist/`，该目录是生成物，不�
 - 截图必须来自当前 UI，不包含本机绝对路径、个人信息或失败弹窗。
 - 修改用户可见功能时同步 README、Wiki 首页、对应功能页和 Changelog。
 - 中英文页面必须保持相同层级；新增或删除页面时同时更新两种语言的导航。
+- 发布正式版时，在[中文更新日志](changelog.md)和[英文更新日志](en/changelog.md)顶部补充版本号、用户可见的变化和对应的 GitHub Release 链接。预发布记录留在 GitHub Releases，工程细节写入[仓库变更记录](../CHANGELOG.md)。

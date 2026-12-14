@@ -24,7 +24,7 @@ The coordinate system and axis selectors each use a full row so long component p
 | Friction and damping | Enter known values; leave blank when unknown |
 | Calibration and safety controller | Enter only when downstream software uses these URDF fields |
 
-The plugin supplies the smallest valid default for missing required positive values, but these defaults only provide basic physical validity. Replace them with real robot parameters. Out-of-range or non-positive values are reported immediately.
+For `revolute`, `continuous`, and `prismatic` joints, the editor fills in missing `effort` and `velocity` limits with `1` when it opens. Check both values against the joint specifications. If you clear either field, you must enter a positive value before export.
 
 ![Joint limits and safety](/screenshots/joint-constraints.png)
 

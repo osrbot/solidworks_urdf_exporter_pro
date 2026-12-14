@@ -14,19 +14,7 @@ OpenUSD, or MuJoCo workflows.
 > This is a community-maintained project, not an official Dassault Systemes, ROS, NVIDIA, or MuJoCo
 > distribution.
 
-## This update
-
-**Beta preparation:** [v20260911-beta1 notes](.github/release-notes/v20260911-beta1.md) cover partitioned STL reduction, measured file-size feedback, shared output naming and metadata persistence. The installer is tested locally but public distribution awaits third-party source/runtime checks. The latest published candidate is [v20260908-rc2](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20260908-rc2); the stable Latest download is unchanged.
-
-- Reduce visual STL and simplified collision meshes with the same target ratio. Show measured sizes after export; protected geometry may prevent reaching the target.
-
-- Migrate older configurations after reviewing components, frames, and axes; retain the original configuration.
-- Use SolidWorks mass-property overrides and measured-mass calibration consistently in inertia preview and export.
-- Preserve data through Link multi-selection, hierarchy edits, Joint renaming, and inertia-frame changes.
-- Retain successful outputs when an individual target fails, with separate results and diagnostics.
-- Improve display scaling, page repainting, and STL export feedback. Initial preview can still take considerable time on large assemblies.
-
-See the [changelog](CHANGELOG.md) and [installer downloads](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases).
+[Download stable](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest) · [Documentation](https://osrbot.github.io/solidworks_urdf_exporter_pro/en/) · [Changelog](https://osrbot.github.io/solidworks_urdf_exporter_pro/en/changelog) · [All releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)
 
 ## Why use it
 
@@ -68,8 +56,7 @@ Those values must come from the real robot or a validated simulation model.
 
 ## Installation
 
-1. Download a published x64 installer from
-   [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases).
+1. Download the x64 installer from the [latest stable release](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest).
 2. Close every SolidWorks process.
 3. Run the installer as administrator.
 4. Restart SolidWorks.
@@ -133,7 +120,7 @@ Current maintained-fork contributors, in project display order, are
 
 ## Documentation
 
-The documentation source is under [`docs/`](docs/index.md). Run it locally with:
+The documentation source is under [`docs/`](docs/en/index.md). Run it locally with:
 
 ```powershell
 pnpm install --frozen-lockfile
