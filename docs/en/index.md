@@ -9,6 +9,12 @@ SW2URDF turns a SolidWorks assembly into robot description files. In the plugin,
 links, joints, coordinate systems, mass properties, collision geometry, and appearance, then export
 files for ROS, OpenUSD, or MuJoCo.
 
+[Install the plugin](/en/guide/installation) · [Choose an output](/en/exports/) · [Changelog](/en/changelog)
+
+[Follow the three-joint arm example](/en/guide/getting-started)
+
+[![The selected base is blue and the tree shows all four arm links](/screenshots/arm-links.png)](/screenshots/arm-links.png)
+
 ## Why Use This Version
 
 The original community version established the basic SolidWorks-to-URDF workflow, but it has
@@ -27,13 +33,6 @@ collision checks, and modern simulation formats. This version focuses on those i
   switching is smoother.
 
 [See the detailed differences from the community version](/en/guide/whats-new)
-
-## First-Time Setup
-
-1. [Install the plugin](/en/guide/installation)
-2. [Complete your first export with the quick-start guide](/en/guide/getting-started)
-3. [Review each settings page](/en/features/link-tree)
-4. [Choose the output you actually need](/en/exports/)
 
 ## Four Output Formats
 

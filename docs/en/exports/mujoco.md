@@ -40,6 +40,10 @@ Common simulation settings choose the base and single-DOF joint modes. The separ
 
 Required gains must be finite and nonnegative. Maximum force must be finite and positive; when omitted, it falls back to a valid joint effort limit. Explicit invalid values are errors, not fallback requests. Missing required parameters must be corrected, not inferred from CAD. `scene.xml` is only a minimal loading entry point, not a training world; rewards, policies and training projects are not generated.
 
+Open **Simulation Settings**. Choose the drive type in the upper table. Switch to **MuJoCo / MJCF** and match each joint name to its gains and maximum force below. The values shown illustrate the fields only.
+
+[![MuJoCo joint stiffness, damping and maximum force settings](/screenshots/mjcf-settings-en.png)](/screenshots/mjcf-settings-en.png)
+
 ## Runtime Validation
 
 The plugin uses the MuJoCo tools included with the installer to verify that both XML entry points

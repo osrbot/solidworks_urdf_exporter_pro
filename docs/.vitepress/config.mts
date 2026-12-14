@@ -9,7 +9,7 @@ const zhTheme: DefaultTheme.Config = {
     { text: '功能页面', link: '/features/link-tree' },
     { text: '导出目标', link: '/exports/' },
     { text: '问题与贡献', link: '/support/help-and-contribute' },
-    { text: 'GitHub', link: repository }
+    { text: '更新日志', link: '/changelog' }
   ],
   sidebar: [
     {
@@ -19,7 +19,8 @@ const zhTheme: DefaultTheme.Config = {
         { text: '为什么使用', link: '/guide/why-use' },
         { text: '安装', link: '/guide/installation' },
         { text: '快速开始', link: '/guide/getting-started' },
-        { text: '相比社区原版', link: '/guide/whats-new' }
+        { text: '相比社区原版', link: '/guide/whats-new' },
+        { text: '更新日志', link: '/changelog' }
       ]
     },
     {
@@ -90,7 +91,7 @@ const enTheme: DefaultTheme.Config = {
     { text: 'Features', link: '/en/features/link-tree' },
     { text: 'Exports', link: '/en/exports/' },
     { text: 'Help', link: '/en/support/help-and-contribute' },
-    { text: 'GitHub', link: repository }
+    { text: 'Changelog', link: '/en/changelog' }
   ],
   sidebar: [
     {
@@ -100,7 +101,8 @@ const enTheme: DefaultTheme.Config = {
         { text: 'Why SW2URDF', link: '/en/guide/why-use' },
         { text: 'Installation', link: '/en/guide/installation' },
         { text: 'Quick Start', link: '/en/guide/getting-started' },
-        { text: 'Compared with Upstream', link: '/en/guide/whats-new' }
+        { text: 'Compared with Upstream', link: '/en/guide/whats-new' },
+        { text: 'Changelog', link: '/en/changelog' }
       ]
     },
     {
@@ -163,6 +165,7 @@ export default defineConfig({
   lastUpdated: true,
   srcExclude: [
     'README.md',
+    'legacy-configuration-migration.md',
     'architecture/**',
     'development/**',
     'isaac/**',

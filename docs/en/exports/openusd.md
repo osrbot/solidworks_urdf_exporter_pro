@@ -35,14 +35,16 @@ Defaults create no active drives. Position/velocity modes author USD DriveAPI; v
 
 Invalid types, duplicate or missing joints, and non-finite gains fail explicitly. The plugin does not infer control parameters, generate a training world, or claim Isaac Sim runtime validation.
 
-![OpenUSD settings](/screenshots/openusd-settings.png)
+In **Simulation Settings**, open **OpenUSD** and review the robot type, self-collision setting and joint gains.
+
+[![OpenUSD robot type, self-collision and joint gains](/screenshots/openusd-settings-en.png)](/screenshots/openusd-settings-en.png)
 
 ## Paths and Encoding
 
 The main file is readable UTF-8 text, and geometry files use relative paths. The complete directory
 can be copied to another computer without depending on the original drive letter or user directory.
 
-![Local OpenUSD preview](/screenshots/openusd-local-preview.png)
+[![Local OpenUSD preview](/screenshots/openusd-local-preview.png)](/screenshots/openusd-local-preview.png)
 
 <p class="caption">A local check with geometry loaded from robot.usd.</p>
 

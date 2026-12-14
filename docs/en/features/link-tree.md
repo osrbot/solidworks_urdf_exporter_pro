@@ -27,6 +27,12 @@ Applying a multi-selection does not clear Joint names. Select a single node befo
 Keep the generated end-of-line marker when renaming or moving an existing Link in the outline.
 It preserves that Link's parameters and component bindings. Add a heading line to create a new Link.
 
+## Example of a single-link STEP export
+
+This example checks the overall shape of a TG10 shin from the [X-Humanoid public model](https://www.x-humanoid.com/opensource.html). Select `base_link`, choose the automatic global frame and assign the entire STEP component. Check for one component and `0` direct child links. To model internal motion, split the assembly into links at the actual joints.
+
+[![The TG10 shin STEP bound to base_link with the automatic base frame selected](/screenshots/step-auto-base.png)](/screenshots/step-auto-base.png)
+
 ## Common mistakes
 
 - Splitting parts that move rigidly together into separate Links.

@@ -11,6 +11,10 @@ The Inertia page shows the current Link's mass, center of mass, and inertia matr
 
 Symmetric matrix terms are shown explicitly as `iyx = ixy`, `izx = ixz`, and `izy = iyz` to make clear that they are not separate inputs.
 
+Select a link on the left. Check its frame, mass and inertia tensor. Use the equivalent inertia cuboid to inspect how the mass is distributed.
+
+[![Inertia tab with the base frame, center of mass, inertia tensor and mass calibration](/screenshots/arm-inertia.png)](/screenshots/arm-inertia.png)
+
 ## Use measured mass
 
 Set materials, density, or **Override Mass Properties** in SolidWorks first. The exporter reads

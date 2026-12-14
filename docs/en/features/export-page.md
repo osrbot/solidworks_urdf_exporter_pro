@@ -29,6 +29,10 @@ After writing the configuration to the assembly, save the SolidWorks document no
 
 New export configurations select all four targets by default. Existing explicit selections and the URDF-only legacy path retain their choices. Select at least one; clearing unneeded formats reduces export time.
 
+To export only ROS 1, clear the other three targets. Check the relative path below the output name, then decide whether to include meshes.
+
+[![Model and Export with only ROS 1 selected and the output named robot_3_dof_arm](/screenshots/arm-ros1.png)](/screenshots/arm-ros1.png)
+
 ## Simulation settings
 
 Common simulation settings select base behavior and passive, position, velocity, or effort intent for single-DOF joints. Separate OpenUSD and MuJoCo tabs hold target parameters: USD stiffness, damping, self-collision and robot type, or MJCF actuator gains and maximum force. Parameters are not borrowed across targets.

@@ -2,7 +2,7 @@
 
 ## Install
 
-1. Download the published x64 installer from [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases).
+1. Download the x64 installer from [the latest release](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest).
 2. Close every SolidWorks process.
 3. Run the installer as administrator and choose English or Simplified Chinese.
 4. Restart SolidWorks.
@@ -12,11 +12,21 @@ You do not need Isaac Sim or MuJoCo installed on the Windows computer to enable 
 
 ## Upgrade
 
-- Exit SolidWorks completely before upgrading.
-- Test a new release with a copy of your assembly first.
-- When a migratable v1.5 configuration is detected, **Migrate export configuration** opens. Review every coordinate system and axis, select the correct object in the current assembly for missing or ambiguous matches, then click **Migrate**. The Link tree, Joint parameters, and component bindings are retained. Resolve missing components first; the plugin does not guess replacements.
-- After confirming migration, review the export pages and save the export configuration to write the current format. The old configuration is retained, and canceling migration does not change it. Only v1.5 migration is supported; other versions or unreadable configurations produce an error. Do not delete the old configuration first.
-- After upgrading, check the Link tree, coordinate systems, Joints, inertia, and collision preview before using a production model.
+Exit SolidWorks before upgrading. Test the new release on a copy of your assembly.
+See the [changelog](/en/changelog) for changes in each release.
+
+SW2URDF can migrate configurations stored in formats 1.0 through 1.5.
+When **Migrate export configuration** opens, follow these steps.
+
+1. Resolve any missing components. Check each coordinate system and axis. Select the correct object if a reference has no match or several matches.
+2. Click **Migrate**. Check the Link tree, joint limits, mass, inertia, and collision preview.
+3. Save the export configuration. Only this step writes the new 2.0 configuration. Saving or canceling migration leaves the original intact.
+
+See [Troubleshooting](/en/support/troubleshooting#an-older-export-configuration-is-detected) for values that older formats omit.
+
+For the sample arm, check seven references across four links. The frame and axis for `prox_link` should point to `Origin_prox_joint` and `Axis_prox_joint`.
+
+[![The migration dialog matches frames and axes for four links](/screenshots/arm-migration.png)](/screenshots/arm-migration.png)
 
 ## Supported environment
 

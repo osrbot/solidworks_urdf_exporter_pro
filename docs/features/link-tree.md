@@ -29,6 +29,12 @@ Joint 重命名通过校验后，原有 Mimic 引用会同步更新；用户明�
 在大纲中重命名或移动现有 Link 时，保留行尾自动生成的标记。它用于保留该 Link 原有的参数和
 组件绑定；新建 Link 可以直接增加标题行。
 
+## 示例：把整个 STEP 作为一个 Link
+
+用 [X-Humanoid 公开模型](https://www.x-humanoid.com/opensource.html)的 TG10 左小腿 STEP 副本检查整体几何。选中 `base_link`，把**全局原点坐标系**设为**自动生成**，再选择整个小腿组件。确认列表中只有这一个组件，直接子 Link 数量为 `0`。需要模拟内部关节时，再按实际运动关系拆分 Link。
+
+[![TG10 左小腿 STEP 作为单个组件绑定到 base_link，全局原点设为自动生成](/screenshots/step-auto-base.png)](/screenshots/step-auto-base.png)
+
 ## 常见错误
 
 - 把会一起刚性运动的零件拆成多个 Link。

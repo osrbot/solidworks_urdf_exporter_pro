@@ -2,8 +2,8 @@
 
 ## 安装步骤
 
-1. 从项目的 [GitHub Releases](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases)
-   下载已发布的 x64 安装包。
+1. 从[最新正式版页面](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/latest)
+   下载 x64 安装包。
 2. 关闭所有 SolidWorks 进程。
 3. 以管理员身份运行安装包，并选择 English 或简体中文。
 4. 重新启动 SolidWorks。
@@ -13,14 +13,19 @@
 
 ## 升级
 
-- 升级前完全退出 SolidWorks。
-- 建议先用装配体副本测试新版。
-- 检测到可迁移的 v1.5 旧配置时，会打开“迁移旧版导出配置”窗口。逐项核对坐标系和轴，
-  为未匹配或不明确的引用选择当前装配体中的正确对象，再点击“确认迁移”。Link 树、Joint
-  参数和组件绑定会保留；组件缺失时需先解决，插件不会猜测替换对象。
-- 确认迁移后仍需检查各页面并正式保存导出配置，才会写入新版配置；旧配置会保留，取消迁移
-  不会修改原配置。目前只支持迁移 v1.5，其他旧版本或无法读取的配置会明确报错，不要先删除旧配置。
-- 升级后先检查 Link 树、坐标系、Joint、惯性和碰撞预览，再处理生产模型。
+升级前完全退出 SolidWorks。先用装配体副本试用新版，版本变化见[更新日志](/changelog)。
+
+插件可迁移存储格式为 1.0 至 1.5 的旧配置。打开**迁移旧版导出配置**窗口后，按以下步骤操作。
+
+1. 先解决缺失的组件，再核对坐标系和轴。未匹配或有多个匹配项时，手动选择正确的对象。
+2. 点击**确认迁移**，检查 Link 树、关节限值、质量、惯量和碰撞预览。
+3. 保存导出配置。此时插件才会写入 2.0 格式的配置，并保留旧配置。取消迁移不会修改原配置。
+
+旧格式中缺少的参数需要手动核对，详见[旧配置排查](/support/troubleshooting#检测到旧版导出配置)。
+
+以三自由度机械臂为例，核对四个 Link 的七条引用。`prox_link` 的坐标系和轴应分别指向 `Origin_prox_joint` 和 `Axis_prox_joint`。
+
+[![旧配置迁移窗口中四个 Link 的坐标系和轴匹配结果](/screenshots/arm-migration.png)](/screenshots/arm-migration.png)
 
 ## 当前使用环境
 

@@ -1,8 +1,20 @@
+<script setup>
+import ArmGeometry from '../../.vitepress/theme/ArmGeometry.vue'
+</script>
+
 # Visual and Collision
 
 This page configures the Visual mesh origin and the Collision generation method. Visual geometry is used for display, while Collision geometry is used for contact calculations. They do not need the same level of detail.
 
-![Visual and Collision page](/screenshots/link-collision.png)
+[![Visual and Collision page](/screenshots/link-collision.png)](/screenshots/link-collision.png)
+
+## Compare the mesh with its collision bounds
+
+Toggle **Show collision boxes** and inspect the base rim and elbow clearance. Each orange box follows the local axes of its link. If a corner fills a gap the mechanism needs, try a cylinder, convex hull or collision mesh and check the range of motion again.
+
+The illustration uses the [sample arm URDF and STL files](https://github.com/osrbot/solidworks_urdf_exporter_pro/tree/master/examples/3_DOF_ARM/3_DOF_ARM_description). Colors identify links and boxes illustrate a collision approximation. The original URDF uses mesh collisions.
+
+<ArmGeometry show-boxes />
 
 ## Fields
 

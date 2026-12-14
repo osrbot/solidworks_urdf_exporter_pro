@@ -8,6 +8,12 @@ description: 从 SolidWorks 导出机器人模型的实用说明
 SW2URDF 用于把 SolidWorks 装配体整理成机器人描述文件。你在插件中确认 Link、Joint、坐标系、
 质量、碰撞和外观，然后选择导出 ROS、OpenUSD 或 MuJoCo 文件。
 
+[安装插件](/guide/installation) · [选择导出格式](/exports/) · [更新日志](/changelog)
+
+[跟着三自由度机械臂示例完成一次导出](/guide/getting-started)
+
+[![三自由度机械臂的基座高亮为蓝色，左侧展开了四个 Link](/screenshots/arm-links.png)](/screenshots/arm-links.png)
+
 ## 为什么使用这个版本
 
 原社区版建立了 SolidWorks 到 URDF 的基础流程，但在新版 SolidWorks、深层装配体、中文名称、
@@ -21,13 +27,6 @@ SW2URDF 用于把 SolidWorks 装配体整理成机器人描述文件。你在插
 - 中文界面、错误说明和导出报告更容易看懂，页面切换也更流畅。
 
 [查看与社区原版的具体差异](/guide/whats-new)
-
-## 第一次使用
-
-1. [安装插件](/guide/installation)
-2. [按快速开始完成一次导出](/guide/getting-started)
-3. [逐页了解各项设置](/features/link-tree)
-4. [选择真正需要的输出](/exports/)
 
 ## 四种输出
 

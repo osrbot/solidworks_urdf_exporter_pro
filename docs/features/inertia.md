@@ -12,6 +12,10 @@
 矩阵对称项会明确显示为 `iyx = ixy`、`izx = ixz`、`izy = iyz`，用于说明它们不是另一组独立
 输入。
 
+在左侧选择 Link，先核对坐标系，再查看质量和惯性矩阵。若要检查质量分布，点击**显示惯性等效长方体**。
+
+[![base_link 的惯性页显示坐标系、质心、惯性矩阵和质量校准选项](/screenshots/arm-inertia.png)](/screenshots/arm-inertia.png)
+
 ## 使用实测质量
 
 优先在 SolidWorks 中设置材料、密度，或使用“覆盖质量属性”。插件读取所选组件的有效质量、

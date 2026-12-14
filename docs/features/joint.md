@@ -15,6 +15,10 @@ Joint 页面分为“基本”“约束与安全”“Mimic”三个标签。每
 坐标系和轴的下拉框各占一整行，长组件路径可以完整查看。坐标值来自 SolidWorks 参考几何；方向
 不符合机械设计时，应回到模型中修改参考几何。
 
+以 `prox_joint` 为例，先核对父子 Link，再检查参考坐标系和旋转轴是否属于同一个关节。
+
+[![prox_joint 从 base_link 连接到 prox_link，类型为 continuous](/screenshots/arm-joint.png)](/screenshots/arm-joint.png)
+
 ## 约束与安全
 
 | 字段 | 什么时候填写 |
@@ -25,10 +29,9 @@ Joint 页面分为“基本”“约束与安全”“Mimic”三个标签。每
 | 摩擦、阻尼 | 有可靠参数时填写，未知时可以留空 |
 | 校准、安全控制器 | 下游确实使用这些 URDF 字段时填写 |
 
-插件会为缺失的必要正数提供最小默认值，但默认值只保证格式具有基本物理意义。真实机器人参数应
-由用户修改，越界或非正数会立即提示。
+对于 `revolute`、`continuous` 和 `prismatic` 关节，首次打开编辑器时，缺失的最大出力（`effort`）和最大速度（`velocity`）会预填为 `1`。请按关节规格核对这两个值。手动清空后，必须在导出前填入正数。
 
-![Joint 约束与安全页面](/screenshots/joint-constraints.png)
+[![Joint 约束与安全页面](/screenshots/joint-constraints.png)](/screenshots/joint-constraints.png)
 
 ## Mimic
 
