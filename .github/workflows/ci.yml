@@ -84,6 +84,11 @@ jobs:
           dotnet restore src/OSURDF.Cli/OSURDF.Cli.csproj --locked-mode
           dotnet build src/OSURDF.Cli/OSURDF.Cli.csproj --configuration Release --no-restore
 
+      - name: Set up Python 3.12 for the pinned OpenUSD wheel
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.12'
+
       - name: Install pinned OpenUSD Python runtime
         run: |
           python3 -m pip install --disable-pip-version-check --no-deps \
