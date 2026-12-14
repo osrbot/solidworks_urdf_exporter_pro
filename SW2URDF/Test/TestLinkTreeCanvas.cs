@@ -2065,7 +2065,9 @@ namespace SW2URDF.Test
 
             Assert.NotNull(method);
             string error = (string)method.Invoke(null, new object[] { root });
-            Assert.Contains("limits could not be recomputed", error);
+            Assert.Contains(
+                SW2URDF.UI.ChineseUiText.Translate("limits could not be recomputed", "限位"),
+                error);
         }
 
         [Fact]
@@ -2080,7 +2082,9 @@ namespace SW2URDF.Test
 
             Assert.NotNull(method);
             string error = (string)method.Invoke(null, new object[] { root });
-            Assert.Contains("kinematics could not be recomputed", error);
+            Assert.Contains(
+                SW2URDF.UI.ChineseUiText.Translate("kinematics could not be recomputed", "运动学参数"),
+                error);
         }
 
         [Fact]
@@ -2096,7 +2100,9 @@ namespace SW2URDF.Test
 
             Assert.NotNull(method);
             string error = (string)method.Invoke(null, new object[] { root });
-            Assert.Contains("finite, nonzero axis", error);
+            Assert.Contains(
+                SW2URDF.UI.ChineseUiText.Translate("finite, nonzero axis", "有限且非零的轴向向量"),
+                error);
         }
 
         [Fact]

@@ -111,7 +111,7 @@ reports. See [Questions and contributions](docs/en/support/help-and-contribute.m
 
 Reproducible bug reports, tests, documentation, and focused code fixes are welcome. Pull Requests
 should explain the problem, implementation, test results, and anything not yet validated. See
-[Contributing](docs/wiki/Contributing.md) for development and test commands.
+[Contributing](docs/wiki/Contributing.md) for development and test commands. The [release process](docs/wiki/Release-Process.md) covers installer checks and publication.
 
 Current maintained-fork contributors, in project display order, are
 [kitso666](https://github.com/kitso666), [W472351926](https://github.com/W472351926),

@@ -13,7 +13,7 @@
     <RuntimeIdentifier>win7-x64</RuntimeIdentifier>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <SolidWorksInstallDir Condition=" '$(SolidWorksInstallDir)' == '' ">E:\Solidworks 2023\SOLIDWORKS Crop\SOLIDWORKS</SolidWorksInstallDir>
+    <SolidWorksInstallDir Condition=" '$(SolidWorksInstallDir)' == '' ">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS</SolidWorksInstallDir>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**;.codex-build*\**</DefaultItemExcludes>
   </PropertyGroup>
 

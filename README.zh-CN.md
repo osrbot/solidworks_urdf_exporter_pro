@@ -109,7 +109,7 @@ Joint，容易出错。SW2URDF 把这些步骤放进一个三步向导，并在�
 
 欢迎提交可复现问题、测试、文档和代码修复。Pull Request 应说明解决的问题、实现方式、测试结果
 以及仍未验证的范围。开发环境和测试命令见
-[贡献说明](docs/wiki/Contributing-zh-CN.md)。
+[贡献说明](docs/wiki/Contributing-zh-CN.md)。安装包验证和发布步骤见[发布流程](docs/wiki/Release-Process-zh-CN.md)。
 
 当前维护分支贡献者按项目展示顺序为 [kitso666](https://github.com/kitso666)、
 [W472351926](https://github.com/W472351926)、[dajianli](https://github.com/dajianli) 和

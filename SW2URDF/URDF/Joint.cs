@@ -156,6 +156,16 @@ namespace SW2URDF.URDF
                 jointType == "prismatic" || jointType == "planar";
         }
 
+        internal static bool RequiresMotorLimits(string type)
+        {
+            return RequiresPositionBounds(type) || type == "continuous";
+        }
+
+        internal static bool RequiresPositionBounds(string type)
+        {
+            return type == "prismatic" || type == "revolute";
+        }
+
         public override bool AreRequiredFieldsSatisfied()
         {
             if (!AvailableTypes.Contains(Type))
@@ -166,8 +176,40 @@ namespace SW2URDF.URDF
             {
                 return false;
             }
-            Limit.SetRequired((Type == "prismatic" || Type == "revolute"));
+            Limit.SetRequired(RequiresPositionBounds(Type));
             return base.AreRequiredFieldsSatisfied();
+        }
+
+        public List<string> GetMissingRequiredFieldNames(bool includeEditableLimitFields = true)
+        {
+            List<string> missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                missing.Add("name");
+            }
+            if (!AvailableTypes.Contains(Type))
+            {
+                missing.Add("type");
+            }
+            if (Parent == null || !Parent.AreRequiredFieldsSatisfied())
+            {
+                missing.Add("parent");
+            }
+            if (Child == null || !Child.AreRequiredFieldsSatisfied())
+            {
+                missing.Add("child");
+            }
+            if (RequiresAxis(Type) && (Axis == null || !Axis.HasValidDirection()))
+            {
+                missing.Add("axis");
+            }
+
+            if (includeEditableLimitFields && RequiresMotorLimits(Type))
+            {
+                missing.AddRange(Limit.GetMissingRequiredFieldNames(RequiresPositionBounds(Type), true));
+            }
+
+            return missing;
         }
 
         public override void AppendToCSVDictionary(List<string> context, OrderedDictionary dictionary)

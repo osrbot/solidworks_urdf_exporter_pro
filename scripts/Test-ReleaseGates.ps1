@@ -117,8 +117,12 @@ Assert-Contains $PublishWorkflow 'traceable-build-inputs-not-bit-reproducible' `
     "Release provenance must enforce the traceability evidence model."
 Assert-Contains $PublishWorkflow 'fact_placeholders = (' `
     "Release Notes must enforce one shared factual placeholder set."
-Assert-Contains $PublishWorkflow 'Release notes title must contain English and Simplified Chinese.' `
-    "Release Notes must enforce a bilingual title."
+Assert-Contains $PublishWorkflow '# SW2URDF {{RELEASE_TAG}} · {{RELEASE_LABEL}}' `
+    "Release Notes must use the common bilingual title."
+Assert-Contains $PublishWorkflow 'options+=(--prerelease --latest=false)' `
+    "Beta, RC, and diagnostic drafts must remain separate from Latest."
+Assert-True ($PublishWorkflow -notmatch 'gh release delete|--cleanup-tag') `
+    "The release workflow must preserve existing drafts and tags."
 Assert-Contains $PublishWorkflow '--draft' `
     "GitHub Release creation must remain Draft-only."
 Assert-True ($PublishWorkflow -notmatch 'gh release edit|--draft[= ]false') `
