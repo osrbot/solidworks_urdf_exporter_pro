@@ -2037,7 +2037,7 @@ namespace SW2URDF.UI
             {
                 SaveLinkDataFromPropertyBoxes(node.Link);
                 MathTransform coordinateTransform =
-                    Exporter.GetCoordinateSystemTransform(node.Link.FrameReference);
+                    Exporter.GetLinkFrameTransform(node.Link);
                 if (inertiaPreview.Show(
                     node.Link,
                     coordinateTransform,
@@ -2148,7 +2148,7 @@ namespace SW2URDF.UI
             {
                 SaveLinkDataFromPropertyBoxes(node.Link);
                 MathTransform coordinateTransform =
-                    Exporter.GetCoordinateSystemTransform(node.Link.FrameReference);
+                    Exporter.GetLinkFrameTransform(node.Link);
                 if (collisionPreview.Show(
                     node.Link,
                     GetSelectedCollisionStrategy(),
