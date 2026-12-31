@@ -60,10 +60,17 @@ COM，或反向读取，可能使缓存结果异常。该实现是工程规避�
 
 ## 符号约定
 
-SolidWorks 质量属性对话框中的惯性积显示容易让人额外加一次负号，但本插件调用的
-`GetMomentOfInertia` API 已返回选定坐标系下的物理对称张量。当前实现将 3x3 API 数组抽取为
-URDF 的 `ixx ixy ixz iyy iyz izz`，并保留非对角项符号，不做第二次取反。相关符号和坐标变换
-由回归测试覆盖。
+在 SolidWorks 中切换惯性张量的正负记法，不会改变模型的质量分布，但可能改变
+`GetMomentOfInertia` 返回的 `ixy`、`ixz`、`iyz` 的符号。对角项保持不变。
+
+[v20261211](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20261211)
+直接使用 API 返回值。在正记法下，这可能导致惯量校验失败。遇到这类错误时，请在
+[反馈问题](https://github.com/osrbot/solidworks_urdf_exporter_pro/issues/1)时注明文档使用的记法和出错的 Link。
+不要手动修改导出文件中的正负号。
+
+[PR #15](https://github.com/osrbot/solidworks_urdf_exporter_pro/pull/15) 中的修复会在
+**转换到 Link 坐标系之前**读取当前文档的设置。使用正记法时，插件将非对角项取反一次。
+使用负记法时，插件保留原值。这一步只处理从 SolidWorks 读取的原始数据，不改变手动输入的惯量矩阵。
 
 概念参考：Winter，
 [掌握 URDF 中的惯性张量：从 SolidWorks 到强化学习机器人的关键一步](https://zhuanlan.zhihu.com/p/1887859297221845818)。

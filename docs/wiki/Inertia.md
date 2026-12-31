@@ -66,10 +66,20 @@ An open preview refreshes; the page, preview, and export share final values. Cal
 
 ## Sign Convention
 
-The SolidWorks Mass Properties dialog can display products of inertia in notation that suggests an
-extra sign flip. The `GetMomentOfInertia` API used here already returns the physical symmetric tensor
-in the requested frame. The exporter extracts `ixx ixy ixz iyy iyz izz` and preserves off-diagonal
-signs. Regression tests cover sign conventions and frame conversion.
+Changing the tensor notation in SolidWorks does not change the model's mass distribution.
+It can change the signs of `ixy`, `ixz`, and `iyz` returned by `GetMomentOfInertia`.
+The diagonal entries stay the same.
+
+[v20261211](https://github.com/osrbot/solidworks_urdf_exporter_pro/releases/tag/v20261211)
+uses the API values as returned. With positive notation, this can lead to an inertia validation
+error. If you see one, include the document's tensor notation and the affected Link in your
+[report](https://github.com/osrbot/solidworks_urdf_exporter_pro/issues/1). Do not flip signs
+in the exported file by hand.
+
+The fix in [PR #15](https://github.com/osrbot/solidworks_urdf_exporter_pro/pull/15) checks the
+document setting **before** rotating the tensor into the Link frame. With positive notation,
+it negates the off-diagonal entries once. With negative notation, it leaves them unchanged.
+This conversion applies only to raw SolidWorks readings, not to manually entered tensors.
 
 Concept reference: Winter,
 [掌握 URDF 中的惯性张量：从 SolidWorks 到强化学习机器人的关键一步](https://zhuanlan.zhihu.com/p/1887859297221845818).
