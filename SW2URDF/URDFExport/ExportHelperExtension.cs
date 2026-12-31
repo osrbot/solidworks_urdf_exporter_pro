@@ -511,21 +511,22 @@ namespace SW2URDF.URDFExport
 
         private Link CreateBaseLinkFromComponents(LinkNode node)
         {
-            if (node.Link.FrameReference == null ||
-                node.Link.FrameReference.Mode == ReferenceSelectionMode.Automatic)
+            if (node.Link.FrameReference == null)
             {
-                node.Link.FrameReference = CreateBaseRefOrigin(true);
+                node.Link.FrameReference = CadFeatureReference.Automatic(
+                    ReferenceGeometryKind.CoordinateSystem);
             }
-            if (node.Link.FrameReference == null ||
-                !node.Link.FrameReference.IsExplicit)
+            if (!node.Link.FrameReference.IsValidFor(ReferenceGeometryKind.CoordinateSystem, false))
             {
                 throw new InvalidOperationException(
-                    "The base Link requires an explicit coordinate-system reference.");
+                    "The base Link requires an automatic or explicit coordinate-system reference.");
+            }
+            if (node.Link.FrameReference.Mode == ReferenceSelectionMode.Automatic)
+            {
+                logger.Info("Using the calculated automatic base Link coordinate system.");
             }
 
-            Link link = CreateLinkFromComponents(null, node);
-            link.FrameReference = node.Link.FrameReference.Clone();
-            return link;
+            return CreateLinkFromComponents(null, node);
         }
 
         //Method which builds an entire link and iterates through.
@@ -574,8 +575,7 @@ namespace SW2URDF.URDFExport
         internal void ComputeInertialProperties(Link link)
         {
             ResolvePendingInertialFrameChange(link);
-            MathTransform linkTransform = GetCoordinateSystemTransform(
-                link.FrameReference);
+            MathTransform linkTransform = GetLinkFrameTransform(link);
             if (linkTransform == null)
             {
                 throw new Exception("Cannot compute mass properties because Link frame " +
@@ -776,7 +776,7 @@ namespace SW2URDF.URDFExport
         {
             InertialEditingPolicy.ResolvePendingFrameChange(link, reference =>
             {
-                MathTransform transform = GetCoordinateSystemTransform(reference);
+                MathTransform transform = GetLinkFrameTransform(link, reference);
                 return transform == null ? null : MathOps.GetTransformation(transform);
             });
         }
@@ -820,7 +820,7 @@ namespace SW2URDF.URDFExport
             else
             {
                 MathTransform jointTransform =
-                    GetCoordinateSystemTransform(link.FrameReference);
+                    GetLinkFrameTransform(link);
                 if (jointTransform == null)
                 {
                     logger.Warn("Skipping SolidWorks numeric inertial comparison for link " + link.Name +
@@ -2166,26 +2166,25 @@ namespace SW2URDF.URDFExport
                 ReferenceGeometryKind.CoordinateSystem);
         }
 
-        //Creates the Origin_global coordinate system
-        private CadFeatureReference CreateBaseRefOrigin(bool zIsUp)
+        internal static bool UsesAutomaticBaseFrame(Link link, CadFeatureReference reference)
         {
-            Joint joint = new Joint();
-            if (zIsUp)
-            {
-                joint.Origin.SetRPY(new double[] { -Math.PI / 2, 0, 0 });
-            }
-            else
-            {
-                joint.Origin.SetRPY(new double[] { 0, 0, 0 });
-            }
-            joint.Origin.SetXYZ(new double[] { 0, 0, 0 });
-            if (referenceSketchName == null)
-            {
-                referenceSketchName = Setup3DSketch();
-            }
-            return CreateRefOrigin(
-                joint.Origin,
-                CreateUniqueReferenceName("Origin_global", "COORDSYS"));
+            return link != null && link.Parent == null && reference != null &&
+                reference.Kind == ReferenceGeometryKind.CoordinateSystem &&
+                reference.Mode == ReferenceSelectionMode.Automatic;
+        }
+
+        internal static double[] AutomaticBaseFrameData(bool zIsUp)
+        {
+            // SolidWorks stores the three document-space Link basis vectors first.
+            // The legacy Z-up frame used a -90 degree rotation about document X.
+            return zIsUp
+                ? new double[] { 1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0 }
+                : new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
+        }
+
+        private MathTransform CreateAutomaticBaseFrame(bool zIsUp)
+        {
+            return swMath.CreateTransform(AutomaticBaseFrameData(zIsUp)) as MathTransform;
         }
 
         private string CreateUniqueReferenceName(string preferredName, string selectionType)
@@ -2263,7 +2262,7 @@ namespace SW2URDF.URDFExport
         private bool LocalizeJoint(Link parent, Link child)
         {
             MathTransform parentTransform =
-                GetCoordinateSystemTransform(parent.FrameReference);
+                GetLinkFrameTransform(parent);
             if (parentTransform == null)
             {
                 logger.Warn("Parent Link coordinate system could not be resolved: " +
@@ -2274,7 +2273,7 @@ namespace SW2URDF.URDFExport
             Matrix<double> ParentJointGlobalTransform =
                 MathOps.GetTransformation(parentTransform);
             MathTransform coordsysTransform =
-                GetCoordinateSystemTransform(child.FrameReference);
+                GetLinkFrameTransform(child);
             if (coordsysTransform == null)
             {
                 logger.Warn("Child Link coordinate system could not be resolved: " +
@@ -2346,6 +2345,14 @@ namespace SW2URDF.URDFExport
             return null;
         }
 
+        private void EnsureReferenceSketch()
+        {
+            if (referenceSketchName == null)
+            {
+                referenceSketchName = Setup3DSketch();
+            }
+        }
+
         // Inserts a sketch into the main assembly and name it
         private string Setup3DSketch()
         {
@@ -2369,6 +2376,7 @@ namespace SW2URDF.URDFExport
             //Find if the sketch exists first
             if (ActiveSWModel.SketchManager.ActiveSketch == null)
             {
+                EnsureReferenceSketch();
                 bool sketchExists =
                     ActiveSWModel.Extension.SelectByID2(
                         referenceSketchName, "SKETCH", 0, 0, 0, false, 0, null, 0);
@@ -2428,6 +2436,7 @@ namespace SW2URDF.URDFExport
         {
             if (ActiveSWModel.SketchManager.ActiveSketch == null)
             {
+                EnsureReferenceSketch();
                 ActiveSWModel.Extension.SelectByID2(
                     referenceSketchName, "SKETCH", 0, 0, 0, false, 0, null, 0);
                 ActiveSWModel.SketchManager.Insert3DSketch(true);
@@ -2687,7 +2696,7 @@ namespace SW2URDF.URDFExport
         private bool EstimateGlobalJointFromRefGeometry(Link child)
         {
             MathTransform GlobalCoordsysTransform =
-                GetCoordinateSystemTransform(child.FrameReference);
+                GetLinkFrameTransform(child);
             if (GlobalCoordsysTransform == null)
             {
                 logger.Warn(
@@ -2710,6 +2719,18 @@ namespace SW2URDF.URDFExport
                 }
             }
             return true;
+        }
+
+        internal MathTransform GetLinkFrameTransform(Link link)
+        {
+            return GetLinkFrameTransform(link, link.FrameReference);
+        }
+
+        private MathTransform GetLinkFrameTransform(Link link, CadFeatureReference reference)
+        {
+            return UsesAutomaticBaseFrame(link, reference)
+                ? CreateAutomaticBaseFrame(true)
+                : GetCoordinateSystemTransform(reference);
         }
 
         internal MathTransform GetCoordinateSystemTransform(CadFeatureReference reference)
@@ -2788,7 +2809,7 @@ namespace SW2URDF.URDFExport
                 zMin = MathOps.Min(points[2], points[5], zMin);
             }
             MathTransform parentTransform =
-                GetCoordinateSystemTransform(parent.FrameReference);
+                GetLinkFrameTransform(parent);
             if (parentTransform == null)
             {
                 return false;
