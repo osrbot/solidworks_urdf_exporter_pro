@@ -19,6 +19,28 @@ namespace SW2URDF.URDFExport
         [Flags]
         private enum Overrides { None = 0, Mass = 1, Center = 2, Inertia = 4 }
 
+        internal static bool UsesPositiveInertiaTensorNotation(ModelDocExtension extension)
+        {
+            return extension.GetUserPreferenceToggle(
+                (int)swUserPreferenceToggle_e.swUsePositiveInertiaTensorNotation,
+                (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified);
+        }
+
+        // Positive notation gives products of inertia. Convert them in the source
+        // frame before rotating the physical tensor into a Link frame.
+        internal static void NormalizeMoment(double[] moment, bool usesPositiveNotation)
+        {
+            if (!usesPositiveNotation)
+                return;
+
+            moment[1] = -moment[1];
+            moment[2] = -moment[2];
+            moment[3] = -moment[3];
+            moment[5] = -moment[5];
+            moment[6] = -moment[6];
+            moment[7] = -moment[7];
+        }
+
         public static MassPropertySnapshot Read(ModelDoc2 assembly, IList<Component2> selectedComponents)
         {
             if (assembly == null) throw new ArgumentNullException("assembly");
@@ -224,9 +246,11 @@ namespace SW2URDF.URDFExport
                 IMassProperty2 centerProperty = CreateScopedProperty(assembly, extension, bounded);
                 double[] center = ReadArray(centerProperty.CenterOfMass, 3, "CenterOfMass");
                 double mass = centerProperty.Mass;
+                bool usesPositiveNotation = UsesPositiveInertiaTensorNotation(extension);
                 IMassProperty2 inertiaProperty = CreateScopedProperty(assembly, extension, bounded);
                 double[] moment = ReadArray(inertiaProperty.GetMomentOfInertia(
                     (int)swMassPropertyMoment_e.swMassPropertyMomentAboutCenterOfMass), 9, "GetMomentOfInertia");
+                NormalizeMoment(moment, usesPositiveNotation);
 
                 if (!IsFinite(mass) || mass <= 0)
                     throw new InvalidOperationException("SolidWorks returned a non-positive or non-finite effective mass for the selected components.");

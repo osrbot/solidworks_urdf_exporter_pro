@@ -1,3 +1,4 @@
+using MathNet.Numerics.LinearAlgebra;
 using SW2URDF.URDF;
 using SW2URDF.URDFExport;
 using SW2URDF.Utilities;
@@ -9,6 +10,49 @@ namespace SW2URDF.Test
 {
     public class TestInertiaConvention
     {
+        [Theory]
+        [InlineData(true, -1)]
+        [InlineData(false, 1)]
+        public void J2TensorMatchesNativePrincipalMomentsAndOccurrenceRotation(bool usesPositiveNotation, int sign)
+        {
+            // SW 2026 SP0 IMassProperty2 measurements from the J2 part and its assembly occurrence.
+            const double mass = 0.10534532694389806;
+            double[] part =
+            {
+                0.000157266937534711, sign * 1.22213926520729e-11, sign * 2.83091118642848e-10,
+                sign * 1.22213926520729e-11, 1.19714014703298e-5, sign * -3.53920324523526e-10,
+                sign * 2.83091118642848e-10, sign * -3.53920324523526e-10, 0.000157077642400394
+            };
+            double[] assembly =
+            {
+                3.5090055904562539e-5, sign * 4.9960826590847354e-5, sign * -1.8107574661481786e-5,
+                sign * 4.9960826590847354e-5, 0.00013683613249147462, sign * 7.4163861000344241e-6,
+                sign * -1.8107574661481786e-5, sign * 7.4163861000344241e-6, 0.00015438979300939781
+            };
+            var partToAssembly = Matrix<double>.Build.DenseOfArray(new double[,]
+            {
+                { -0.370923202110722, -0.916982945564331, 0.146827298824478, 0.0203270748191712 },
+                { -0.927029964136689, 0.374987260573916, 0, 0.152500254788521 },
+                { -0.0550583665636586, -0.136113305563542, -0.989162142583261, 0.00272226611127084 },
+                { 0, 0, 0, 1 }
+            });
+
+            SolidWorksMassPropertyReader.NormalizeMoment(part, usesPositiveNotation);
+            SolidWorksMassPropertyReader.NormalizeMoment(assembly, usesPositiveNotation);
+            var rotated = MassPropertyFrameConverter.Convert(
+                new MassPropertySnapshot(mass, new double[3], part),
+                partToAssembly, Matrix<double>.Build.DenseIdentity(4));
+            for (int index = 0; index < assembly.Length; index++)
+                Assert.InRange(Math.Abs(rotated.Moment[index] - assembly[index]), 0, 1e-14);
+
+            var inertia = new Inertia();
+            inertia.SetUrdfMomentMatrix(assembly);
+            AssertPrincipalMomentsMatch(inertia, mass, new[]
+            {
+                1.1971401469465586e-5, 0.00015707764197788875, 0.00015726693795808025
+            });
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]

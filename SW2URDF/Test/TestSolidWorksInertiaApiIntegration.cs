@@ -39,6 +39,8 @@ namespace SW2URDF.Test
                 Assert.True(massProperty.SetCoordinateSystem(coordinateSystem));
 
                 double[] apiMoment = (double[])massProperty.GetMomentOfInertia(0);
+                SolidWorksMassPropertyReader.NormalizeMoment(apiMoment,
+                    SolidWorksMassPropertyReader.UsesPositiveInertiaTensorNotation(model.Extension));
                 double[] apiPrincipalMoments =
                     (double[])massProperty.PrincipleMomentsOfInertia;
                 Assert.Equal(9, apiMoment.Length);
@@ -223,6 +225,8 @@ namespace SW2URDF.Test
                 Assert.True(massProperty.SetCoordinateSystem(coordinateSystem));
 
                 double[] apiMoment = (double[])massProperty.GetMomentOfInertia(0);
+                SolidWorksMassPropertyReader.NormalizeMoment(apiMoment,
+                    SolidWorksMassPropertyReader.UsesPositiveInertiaTensorNotation(model.Extension));
                 double[] apiPrincipalMoments =
                     (double[])massProperty.PrincipleMomentsOfInertia;
                 Inertia mappedInertia = new Inertia();
@@ -331,6 +335,8 @@ namespace SW2URDF.Test
                     CreateDispatchWrappers(bodies2)));
                 double[] documentMoment = (double[])inertiaMassProperty.GetMomentOfInertia(
                     (int)swMassPropertyMoment_e.swMassPropertyMomentAboutCenterOfMass);
+                SolidWorksMassPropertyReader.NormalizeMoment(documentMoment,
+                    SolidWorksMassPropertyReader.UsesPositiveInertiaTensorNotation(model.Extension));
                 double[] apiPrincipalMoments =
                     (double[])inertiaMassProperty.PrincipleMomentsOfInertia;
                 MassPropertySnapshot converted = MassPropertyFrameConverter.Convert(
