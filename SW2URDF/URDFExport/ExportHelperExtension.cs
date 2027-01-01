@@ -1796,9 +1796,11 @@ namespace SW2URDF.URDFExport
             double[] centerOfMass = (double[])centerMassProperty.CenterOfMass;
             double mass = centerMassProperty.Mass;
 
+            bool usesPositiveNotation = SolidWorksMassPropertyReader.UsesPositiveInertiaTensorNotation(model.Extension);
             MassProperty inertiaMassProperty = CreateDocumentFrameMassProperty(model, bodies);
             double[] moment = (double[])inertiaMassProperty.GetMomentOfInertia(
                 (int)swMassPropertyMoment_e.swMassPropertyMomentAboutCenterOfMass);
+            SolidWorksMassPropertyReader.NormalizeMoment(moment, usesPositiveNotation);
 
             return new MassPropertySnapshot(mass, centerOfMass, moment);
         }

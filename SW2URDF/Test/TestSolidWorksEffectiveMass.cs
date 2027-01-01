@@ -40,6 +40,22 @@ namespace SW2URDF.Test
         }
 
         [Fact]
+        public void ReadUsesTheCurrentDocumentInertiaNotationOnEveryRead()
+        {
+            var fixture = new Fixture();
+            var component = fixture.Component("part-1", 3.0).Object;
+            bool usesPositiveNotation = true;
+            fixture.Extension.Setup(value => value.GetUserPreferenceToggle(
+                (int)swUserPreferenceToggle_e.swUsePositiveInertiaTensorNotation,
+                (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified))
+                .Returns(() => usesPositiveNotation);
+
+            Assert.Equal(0.01, fixture.Read(component).Moment[1]);
+            usesPositiveNotation = false;
+            Assert.Equal(-0.01, fixture.Read(component).Moment[1]);
+        }
+
+        [Fact]
         public void CalculationFailureRestoresRefreshAndPreservesOriginalException()
         {
             var fixture = new Fixture();
@@ -842,6 +858,9 @@ namespace SW2URDF.Test
                     Assert.True(SelectionSuspended);
                     Selection = new object[0];
                 });
+                Extension.Setup(value => value.GetUserPreferenceToggle(
+                    (int)swUserPreferenceToggle_e.swUsePositiveInertiaTensorNotation,
+                    (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified)).Returns(false);
                 Extension.Setup(value => value.CreateMassProperty2()).Returns(() => CreateProperty().Object);
                 EffectiveMass = components => components.Sum(component => masses[component.Name2]);
             }
@@ -976,7 +995,7 @@ namespace SW2URDF.Test
                     Assert.True(recalculated);
                     Assert.False(readCenter);
                     NumericReads++;
-                    return Moment;
+                    return (double[])Moment.Clone();
                 });
                 if (ConfigureProperty != null) ConfigureProperty(property, Properties.Count);
                 Properties.Add(property);

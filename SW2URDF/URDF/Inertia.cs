@@ -86,9 +86,8 @@ namespace SW2URDF.URDF
 
         public void SetSolidWorksMomentMatrix(double[] array)
         {
-            // GetMomentOfInertia returns the physical inertia tensor expressed in the
-            // requested coordinate system. Its off-diagonal entries already have the
-            // sign required by URDF and must not be negated again.
+            // The SolidWorks readers convert the raw API notation before this setter.
+            // Store the physical tensor in the requested coordinate system as-is.
             SetUrdfMomentMatrix(array);
         }
 

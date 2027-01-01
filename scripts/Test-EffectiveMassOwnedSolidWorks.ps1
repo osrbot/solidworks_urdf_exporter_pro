@@ -90,6 +90,7 @@ public static class OwnedEffectiveMassProbe
             ownsPid = true;
             Phase("OWNERSHIP CONFIRMED pid=" + pid + " start=" + processStart.ToString("O"));
 
+            Phase("SOLIDWORKS revision " + Com("RevisionNumber", () => sw.RevisionNumber()));
             string root = Path.Combine(Path.GetTempPath(), "SW2URDF-effective-mass-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             Phase("DISPOSABLE DIRECTORY " + root + " (retained for review)");
@@ -140,9 +141,10 @@ public static class OwnedEffectiveMassProbe
                 Component2 a = Com("AddComponent5 config A", () => ((AssemblyDoc)assembly).AddComponent5(partPath,
                     (int)swAddComponentConfigOptions_e.swAddComponentConfigOptions_CurrentSelectedConfig,
                     "", true, configA, -0.05, 0, 0));
+                // Offset all three axes so the parallel-axis terms exercise nonzero products of inertia.
                 Component2 b = Com("AddComponent5 config B", () => ((AssemblyDoc)assembly).AddComponent5(partPath,
                     (int)swAddComponentConfigOptions_e.swAddComponentConfigOptions_CurrentSelectedConfig,
-                    "", true, "ProbeB", 0.05, 0, 0));
+                    "", true, "ProbeB", 0.05, 0.03, -0.02));
                 Require(a != null && b != null, "Assembly component insertion failed.");
                 Require(Com("A.ReferencedConfiguration", () => a.ReferencedConfiguration) == configA, "A references the wrong configuration.");
                 Require(Com("B.ReferencedConfiguration", () => b.ReferencedConfiguration) == "ProbeB", "B references the wrong configuration.");
@@ -188,7 +190,21 @@ public static class OwnedEffectiveMassProbe
                             aggregateMoment[row * 3 + column] += 3.25 *
                                 ((row == column ? distanceSquared : 0) - offset[row] * offset[column]);
                 }
-                CheckReader(assembly, new[] { a, b }, "111", 6.5, aggregateCenter, aggregateMoment);
+                Require(new[] { 1, 2, 5 }.Any(i => Math.Abs(aggregateMoment[i]) > 1e-8),
+                    "Notation fixture needs a nonzero product of inertia.");
+                double[] baseline = null;
+                foreach (bool positive in new[] { true, false })
+                {
+                    ModelDocExtension ext = Com("disposable assembly.Extension", () => assembly.Extension);
+                    if (PositiveNotation(ext) != positive)
+                        Require(Com("Set fixture positive notation=" + positive, () =>
+                            ext.SetUserPreferenceToggle(NotationPreference, NoOption, positive)), "Cannot change fixture notation.");
+                    Require(PositiveNotation(ext) == positive, "Fixture notation did not change.");
+                    double[] physical = CheckReader(assembly, new[] { a, b }, "111", 6.5, aggregateCenter, aggregateMoment);
+                    if (baseline == null) baseline = physical;
+                    else Near(physical, baseline, "physical inertia across notations");
+                }
+                Phase("PASS positive/negative notation: identical physical aggregate inertia");
                 Require(ConfigurationName(part) == partConfigurationBefore, "Reader changed the part document's active configuration.");
                 Phase("PASS component SelectedItems A/B/A plus aggregate values and referenced configurations");
             }
@@ -362,6 +378,14 @@ public static class OwnedEffectiveMassProbe
         return property;
     }
 
+    private const int NotationPreference = (int)swUserPreferenceToggle_e.swUsePositiveInertiaTensorNotation;
+    private const int NoOption = (int)swUserPreferenceOption_e.swDetailingNoOptionSpecified;
+
+    private static bool PositiveNotation(ModelDocExtension extension)
+    {
+        return Com("Get document inertia notation", () => extension.GetUserPreferenceToggle(NotationPreference, NoOption));
+    }
+
     private static double[] CheckReader(ModelDoc2 model, Component2[] selected, string flags, double expectedMass,
         double[] expectedCenter, double[] expectedMoment, bool spectrumOnly = false,
         Component2 preselectedComponent = null)
@@ -371,9 +395,15 @@ public static class OwnedEffectiveMassProbe
         double[] center = Com("direct CenterOfMass", () => (double[])centerProperty.CenterOfMass);
         double mass = Com("direct Mass", () => centerProperty.Mass);
         IMassProperty2 inertiaProperty = NumericProperty(model, scope);
-        double[] moment = Com("direct GetMomentOfInertia about COM", () => (double[])inertiaProperty.GetMomentOfInertia(
+        bool positive = PositiveNotation(Com("reference model.Extension", () => model.Extension));
+        double[] rawMoment = Com("direct GetMomentOfInertia about COM", () => (double[])inertiaProperty.GetMomentOfInertia(
             (int)swMassPropertyMoment_e.swMassPropertyMomentAboutCenterOfMass));
-        Phase("DIRECT MOMENT " + String.Join(",", moment.Select(entry => entry.ToString("R", CultureInfo.InvariantCulture))));
+        Phase("DIRECT MOMENT " + String.Join(",", rawMoment.Select(entry => entry.ToString("R", CultureInfo.InvariantCulture))));
+        // Independent reference: positive notation reports products, not physical off-diagonal entries.
+        Require(rawMoment.Length == 9, "Expected a 3x3 inertia tensor.");
+        double[] moment = rawMoment.Select((entry, i) => positive && i / 3 != i % 3 ? -entry : entry).ToArray();
+        Phase("PHYSICAL MOMENT positive=" + positive + " " +
+            String.Join(",", moment.Select(entry => entry.ToString("R", CultureInfo.InvariantCulture))));
         Near(mass, expectedMass, "known override mass");
         if (expectedCenter != null) Near(center, expectedCenter, "known override COM");
         if (expectedMoment != null)
@@ -415,7 +445,7 @@ public static class OwnedEffectiveMassProbe
             ((bool)value("HasCenterOfMassOverride") ? "1" : "0") + ((bool)value("HasInertiaOverride") ? "1" : "0");
         Require(readerFlags == flags, "Reader override flags differ from fixture settings.");
         Phase("PASS reader/direct kg=" + mass.ToString("R", CultureInfo.InvariantCulture) + " flags=" + readerFlags);
-        return (double[])moment.Clone();
+        return moment;
     }
 
     private static double[] FixtureCenter(Component2 component)
